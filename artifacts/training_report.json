@@ -1,0 +1,65 @@
+{
+  "n_train": 1500,
+  "n_val": 500,
+  "calibration_metrics": {
+    "n_eval": 500,
+    "small_head_roc_auc": 0.9095,
+    "small_head_brier": 0.0955,
+    "small_head_ece": 0.0568,
+    "medium_head_roc_auc": 0.9215,
+    "medium_head_brier": 0.0896,
+    "medium_head_ece": 0.05
+  },
+  "policy_comparison": {
+    "Always-Large (Baseline)": {
+      "accuracy": 0.994,
+      "total_cost_usd": 0.149074,
+      "baseline_large_cost_usd": 0.149074,
+      "cost_savings_pct": 0.0,
+      "avg_decision_latency_ms": 0.041,
+      "pct_small": 0.0,
+      "pct_medium": 0.0,
+      "pct_large": 100.0
+    },
+    "Always-Small (Floor)": {
+      "accuracy": 0.56,
+      "total_cost_usd": 0.007863,
+      "baseline_large_cost_usd": 0.149074,
+      "cost_savings_pct": 94.73,
+      "avg_decision_latency_ms": 0.041,
+      "pct_small": 100.0,
+      "pct_medium": 0.0,
+      "pct_large": 0.0
+    },
+    "Heuristic Length Router": {
+      "accuracy": 0.632,
+      "total_cost_usd": 0.040328,
+      "baseline_large_cost_usd": 0.149074,
+      "cost_savings_pct": 72.95,
+      "avg_decision_latency_ms": 0.043,
+      "pct_small": 69.8,
+      "pct_medium": 15.6,
+      "pct_large": 14.6
+    },
+    "Calibrated ML Router": {
+      "accuracy": 0.878,
+      "total_cost_usd": 0.06691,
+      "baseline_large_cost_usd": 0.149074,
+      "cost_savings_pct": 55.12,
+      "avg_decision_latency_ms": 1.866,
+      "pct_small": 55.6,
+      "pct_medium": 23.6,
+      "pct_large": 20.8
+    },
+    "LinUCB Contextual Bandit": {
+      "accuracy": 0.962,
+      "total_cost_usd": 0.097025,
+      "baseline_large_cost_usd": 0.149074,
+      "cost_savings_pct": 34.91,
+      "avg_decision_latency_ms": 0.051,
+      "pct_small": 4.4,
+      "pct_medium": 59.4,
+      "pct_large": 36.2
+    }
+  }
+}

@@ -1,0 +1,15 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: strataroute-gateway
+  namespace: strataroute
+  labels:
+    app: strataroute-gateway
+spec:
+  selector:
+    matchLabels:
+      app: strataroute-gateway
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 10s

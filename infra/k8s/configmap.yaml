@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: strataroute-config
+  namespace: strataroute
+data:
+  STRATAROUTE_BACKEND_MODE: "hybrid"
+  STRATAROUTE_ROUTER_POLICY: "calibrated_ml"
+  STRATAROUTE_QUALITY_THRESHOLD: "0.72"
+  STRATAROUTE_MEDIUM_THRESHOLD: "0.45"
+  STRATAROUTE_ENABLE_CASCADE: "true"
+  STRATAROUTE_ENABLE_SEMANTIC_CACHE: "true"
+  STRATAROUTE_SEMANTIC_CACHE_THRESHOLD: "0.88"
+  STRATAROUTE_PREFIX_LOAD_FACTOR: "1.25"
+  STRATAROUTE_REDIS_URL: "redis://strataroute-redis.strataroute.svc.cluster.local:6379/0"

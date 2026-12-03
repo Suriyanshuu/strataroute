@@ -1,0 +1,39 @@
+name: StrataRoute CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-test-train:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Set up Python 3.12
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --python 3.12 --extra dev
+
+      - name: Lint with Ruff
+        run: uv run ruff check src tests benchmarks
+
+      - name: Train router artifact smoke test
+        run: uv run python -m strataroute.ml.train
+
+      - name: Run unit & integration test suite
+        run: uv run pytest -v
+
+      - name: Validate Terraform formatting
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false
+
+      - name: Check Terraform format
+        run: terraform -chdir=infra/terraform fmt -check -recursive

@@ -1,0 +1,66 @@
+{
+  "title": "StrataRoute — LLM Inference Gateway & MLSys Telemetry",
+  "uid": "strataroute-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Request Rate by Final Model Tier (req/s)",
+      "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum by (final_tier) (rate(strataroute_requests_total[1m]))",
+          "legendFormat": "{{final_tier}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "p95 TTFT Latency by Tier & KV-Cache Hit (s)",
+      "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, tier, kv_cache_hit) (rate(strataroute_ttft_seconds_bucket[1m])))",
+          "legendFormat": "{{tier}} (kv_hit={{kv_cache_hit}})"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Cumulative Cost Saved vs Always-Large (USD)",
+      "gridPos": { "x": 0, "y": 8, "w": 6, "h": 6 },
+      "targets": [
+        { "expr": "strataroute_cost_saved_usd_total", "legendFormat": "Saved $" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Semantic Cache Hit Ratio",
+      "gridPos": { "x": 6, "y": 8, "w": 6, "h": 6 },
+      "targets": [
+        {
+          "expr": "sum(strataroute_semantic_cache_events_total{event=\"hit\"}) / clamp_min(sum(strataroute_semantic_cache_events_total), 1)",
+          "legendFormat": "Hit Ratio"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Active Queue Depth per Tier (KEDA Scaling Signal)",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 6 },
+      "targets": [
+        {
+          "expr": "strataroute_active_queue_depth",
+          "legendFormat": "{{tier}}"
+        }
+      ]
+    }
+  ]
+}
