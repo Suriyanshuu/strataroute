@@ -111,6 +111,9 @@ def test_web_ui_benchmarks_and_burst_endpoint():
     assert "StrataRoute" in html.text
 
     assert client.get("/assets/system.css").status_code == 200
+    assert client.get("/assets/pareto_frontier.png").status_code == 200
+    assert client.get("/assets/kv_cache_ablation.png").status_code == 200
+    assert client.get("/assets/burst_latency_breakdown.png").status_code == 200
     assert client.get("/workbench.js").status_code == 200
     assert client.get("/favicon.svg").status_code == 200
 

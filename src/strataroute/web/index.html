@@ -12,7 +12,6 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta name="theme-color" content="#eef0f3">
-<!-- <link rel="canonical" href="https://strataroute.example/"> -->
 <meta name="site-kind" content="software">
 <meta name="page-type" content="software">
 
@@ -27,10 +26,24 @@
 <link rel="stylesheet" href="assets/icons/icon.css">
 <style>
 :root {
-  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #5d6470;
+  --p-bg: #eef0f3; --p-surface: #e2e5ea; --p-ink: #0b0c0e; --p-muted: #4b5260;
   --p-accent: #1f2de6; --p-accent-ink: #ffffff; --p-action: #1f2de6; --p-action-ink: #ffffff;
-  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #8e8f92;
+  --p-inv-bg: #0b0c0e; --p-inv-surface: #17181a; --p-inv-ink: #eef0f3; --p-inv-muted: #a4a8b0;
   --p-inv-accent: #eef0f3; --p-inv-accent-ink: #0b0c0e; --p-inv-action: #eef0f3; --p-inv-action-ink: #0b0c0e;
+  --sr-white: #ffffff;
+  --sr-subtle: #f4f6f9;
+  --sr-border: #68707e;        /* >= 4.9:1 on white (WCAG 1.4.11) */
+  --sr-track: #8b93a2;         /* >= 3.0:1 on subtle (WCAG 1.4.11) */
+  --sr-small: #0f766e;
+  --sr-small-bg: #dff4f1;
+  --sr-med: #1d4ed8;
+  --sr-med-bg: #e3ebfe;
+  --sr-large: #9a3412;
+  --sr-large-bg: #fce9dc;
+  --sr-warn-bg: #fef3e7;
+  --sr-warn-ink: #7c2d12;
+  --sr-err-bg: #fef2f2;
+  --sr-err-ink: #991b1b;
   --font-display: "IBM Plex Sans", system-ui, sans-serif;
   --font-text: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -42,9 +55,7 @@
 </style>
 
 <link rel="stylesheet" href="assets/ui/base.css">
-<link rel="stylesheet" href="assets/ui/window/fragment.css">
 <link rel="stylesheet" href="assets/ui/stat/fragment.css">
-<link rel="stylesheet" href="assets/ui/terminal-run/fragment.css">
 <link rel="stylesheet" href="assets/ui/pipeline-board/fragment.css">
 <link rel="stylesheet" href="assets/diagrams/diagram.css">
 
@@ -56,184 +67,269 @@
 <link rel="modulepreload" href="assets/moments/iris-opens/moment.js">
 
 <style>
-  /* Body copy stays in full ink (>=7:1 contrast) */
-  .hero--centred .hero__lead, .hero__lead { color: var(--ink); }
+  /* Browser surfaces themed to StrataRoute palette */
+  ::selection { background: color-mix(in srgb, var(--p-accent) 18%, transparent); color: var(--p-ink); }
+  input, textarea, select { caret-color: var(--p-accent); }
+  a { text-underline-offset: 4px; }
+  code.inline-code { font: 500 0.9em/1.3 var(--font-mono); background: var(--p-surface); color: var(--p-ink); padding: 1px 5px; border-radius: 3px; }
+  .hero--centred .hero__lead, .hero__lead { color: var(--p-ink); }
   .pill { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-  .close__word { font-size: clamp(36px, 10.5vw, 156px); line-height: 1.08; overflow: visible; }
   @media (max-width: 767px) { #workbench, #architecture { --g-screen: 100lvh; } }
-  @media (max-width: 639px) { .close__word { font-size: clamp(34px, 12vw, 54px); } }
   @media (max-width: 359px) {
     header.nav .wrap.nav__bar { width: calc(100% - 24px); gap: 6px; }
-    header.nav .nav__logo { font-size: 15px; gap: 6px; }
-    header.nav .nav__actions .btn { padding-inline: 10px; font-size: 13px; }
+    header.nav .nav__logo { font-size: 16px; gap: 6px; }
+    header.nav .nav__actions .btn { padding-inline: 10px; font-size: 14px; }
   }
 
-  /* Hero centred window visual */
-  .hero__window {
-    background:
-      radial-gradient(90% 70% at 22% 18%, #c6d4e6 0%, transparent 58%),
-      radial-gradient(85% 65% at 82% 80%, #c8d6c9 0%, transparent 56%),
-      linear-gradient(135deg, #d7e0ea, #cfd9d2);
-  }
+  /* Hero window: clean dark routing trace, zero duplicate pause buttons or aria-hidden focus */
+  .hero__window { background: var(--p-surface); }
   .sr-hwin {
-    background: #14161a; color: #f3f5f8; border-radius: 6px; overflow: hidden;
-    font: 400 13.5px/1.4 var(--font-text); text-align: left;
-    box-shadow: 0 0 0 1px rgb(255 255 255 / .10), 0 28px 64px -26px rgb(0 0 0 / .65);
+    background: var(--p-inv-bg); color: var(--p-inv-ink); border-radius: var(--r-sm); overflow: hidden;
+    font: 400 14px/1.45 var(--font-text); text-align: left;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / .10), 0 28px 64px -26px rgb(0 0 0 / .6);
   }
-  .sr-hwin .loop-pause:focus-visible { outline: 2px solid #ffffff !important; outline-offset: 2px; background: #1f2de6; color: #ffffff; }
   .sr-hwin__bar {
     display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px;
-    border-bottom: 1px solid rgb(255 255 255 / .08); font: 400 13px/1 var(--font-mono); color: #c5cbd6;
+    border-bottom: 1px solid rgb(255 255 255 / .10); font: 400 12px/1 var(--font-mono); color: var(--p-inv-muted);
   }
   .sr-hwin__dots { display: flex; gap: 6px; }
-  .sr-hwin__dots i { width: 8px; height: 8px; border-radius: 50%; background: #474d59; }
-  .sr-hwin__bar b { color: #ffffff; font-weight: 500; }
+  .sr-hwin__dots i { width: 8px; height: 8px; border-radius: 50%; background: rgb(255 255 255 / .24); }
+  .sr-hwin__bar b { color: var(--sr-white); font-weight: 500; }
   .sr-hwin__bar .sp { flex: 1; }
-  .sr-hwin__body { display: grid; grid-template-columns: 1fr; min-height: 290px; }
-  .sr-htrace { padding: 14px 18px; display: grid; gap: 8px; align-content: start; }
-  .sr-hprompt { background: #eef0f3; color: #0b0c0e; padding: 9px 13px; border-radius: 4px; font-size: 13.5px; }
-  .sr-hmeta { display: flex; flex-wrap: wrap; gap: 12px; font: 400 13px/1.3 var(--font-mono); color: #cfd5e0; }
-  .sr-hmeta strong { color: #ffffff; font-weight: 500; }
-  .sr-hreply { background: #1f242d; color: #f3f5f8; padding: 9px 13px; border-radius: 4px; font-size: 13.5px; border: 1px solid rgb(255 255 255 / .08); }
+  .sr-htrace { padding: 14px 18px 18px; display: grid; gap: 9px; align-content: start; }
+  .sr-hprompt { background: var(--p-bg); color: var(--p-ink); padding: 9px 13px; border-radius: 4px; font-size: 14px; }
+  .sr-hmeta { display: flex; flex-wrap: wrap; gap: 14px; font: 400 12px/1.3 var(--font-mono); color: var(--p-inv-muted); font-variant-numeric: tabular-nums; }
+  .sr-hmeta strong { color: var(--sr-white); font-weight: 500; }
+  .sr-hreply { background: var(--p-inv-surface); color: var(--p-inv-ink); padding: 9px 13px; border-radius: 4px; font-size: 14px; border: 1px solid rgb(255 255 255 / .09); }
   .sr-hpills { display: flex; flex-wrap: wrap; gap: 8px; }
-  .sr-hpills span { padding: 3px 9px; border-radius: 4px; font: 500 13px/1.2 var(--font-mono); background: rgb(255 255 255 / .12); color: #ffffff; }
-  .sr-hpills span:first-child { background: #1f2de6; color: #ffffff; }
+  .sr-hpills span { padding: 3px 9px; border-radius: 3px; font: 500 12px/1.2 var(--font-mono); background: rgb(255 255 255 / .12); color: var(--sr-white); }
+  .sr-hpills span:first-child { background: var(--p-accent); color: var(--p-accent-ink); }
   @media (max-width: 639px) {
     .sr-hwin__bar .sp ~ span, .sr-hmeta { display: none; }
-    .sr-htrace { padding: 11px 13px; gap: 7px; }
+    .sr-htrace { padding: 12px 14px; gap: 7px; }
   }
 
-  .menu-card .panel { --p-h: 176px; }
+  /* Canonical StrataRoute Workbench (#workbench) */
+  .wb-shell {
+    margin-top: var(--s-5); background: var(--sr-white); color: var(--p-ink);
+    border: 1px solid var(--sr-border); border-radius: var(--r-md);
+    box-shadow: 0 18px 40px -28px rgb(11 12 14 / .28);
+    display: grid; grid-template-rows: auto minmax(0, 1fr);
+    overflow: hidden;
+  }
+  .wb-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 16px; background: var(--sr-subtle); border-bottom: 1px solid var(--line);
+  }
+  .wb-bar__left, .wb-bar__right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .wb-provider { font: 500 12px/1 var(--font-mono); color: var(--p-ink); background: var(--sr-white); border: 1px solid var(--sr-border); padding: 5px 9px; border-radius: 3px; }
+  .wb-telemetry { font: 400 12px/1.3 var(--font-mono); color: var(--p-muted); font-variant-numeric: tabular-nums; }
+  .wb-telemetry b { color: var(--p-ink); font-weight: 500; }
+  .wb-burst-btn {
+    min-height: 36px; padding: 0 12px; border: 1px solid var(--sr-border); border-radius: 3px;
+    background: var(--sr-white); color: var(--p-ink); font: 500 14px/1 var(--font-text); cursor: pointer;
+  }
+  .wb-burst-btn:hover { background: var(--p-surface); }
+  .wb-burst-btn:disabled { opacity: .6; cursor: wait; }
 
-  /* Live interactive StrataRoute app-frame (#workbench) */
-  .app.ui {
-    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    margin-top: var(--s-5); background: var(--u-bg);
-    border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow);
-    height: 460px;
+  .wb-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); min-height: 520px; }
+  .wb-list-pane {
+    display: grid; grid-template-rows: auto minmax(0, 1fr); max-height: 560px;
+    border-right: 1px solid var(--line); min-width: 0; min-height: 0; background: var(--sr-subtle);
   }
-  .app > .app__pane { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
-  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
-  .app > .app__pane > .ui-panel { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
-  .app > .app__pane--list::after {
-    content: ""; position: absolute; inset: auto 0 0 0; height: 48px;
-    background: linear-gradient(transparent, var(--u-bg)); pointer-events: none;
+  .wb-filters {
+    display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px;
+    border-bottom: 1px solid var(--line); background: var(--sr-white);
   }
-  .app .ui-win__row { cursor: pointer; }
-  .app .ui-win__row.is-selected { background: rgb(31 45 230 / .08); }
-  .sr-pane { display: grid; grid-template-rows: auto auto auto 1fr; gap: 10px; padding: 14px 18px; height: 100%; background: #ffffff; color: #0b0c0e; font-size: 13.5px; }
-  .sr-pane__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--u-line); }
-  .sr-pane__title { font: 500 14px/1.2 var(--font-text); color: #0b0c0e; }
-  .sr-pane__live { font: 500 13px/1.2 var(--font-mono); color: #1f2de6; }
-  .sr-controls { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; }
-  .sr-ctrl label, .sr-field-lbl { display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; color: #0b0c0e; margin-bottom: 4px; }
-  .sr-ctrl select, .sr-prompt {
-    width: 100%; font: 400 13.5px/1.4 var(--font-text); color: #0b0c0e;
-    background: #ffffff; border: 1px solid #b8bec9; border-radius: 4px;
+  .wb-filter {
+    min-height: 32px; padding: 0 10px; border: 1px solid var(--sr-border); border-radius: 3px;
+    background: var(--sr-white); color: var(--p-ink); font: 500 12px/1 var(--font-mono); cursor: pointer;
   }
-  .sr-ctrl select { height: 36px; padding: 0 8px; }
-  .sr-ctrl input[type="range"] { width: 100%; accent-color: #1f2de6; height: 36px; }
-  .sr-prompt { padding: 8px 10px; resize: none; height: 60px; }
-  .sr-run { height: 36px; padding: 0 14px; border: 0; border-radius: 4px; background: #0b0c0e; color: #ffffff; font: 500 13.5px/1 var(--font-text); cursor: pointer; white-space: nowrap; }
-  .sr-run:disabled { opacity: .6; cursor: wait; }
-  .sr-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 9px 11px; background: #f2f4f7; border: 1px solid var(--u-line); border-radius: 4px; }
-  .sr-meter__top { display: flex; justify-content: space-between; font: 500 13px/1.2 var(--font-mono); color: #0b0c0e; margin-bottom: 4px; }
-  .sr-track { position: relative; height: 6px; background: #d5dae3; border-radius: 2px; }
-  .sr-fill { height: 100%; background: #1f2de6; border-radius: 2px; transition: width 180ms ease; }
-  .sr-pin { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #0b0c0e; }
-  .sr-out { background: #ffffff; border: 1px solid var(--u-line); border-radius: 4px; padding: 9px 11px; overflow: auto; display: grid; align-content: start; gap: 6px; }
-  .sr-out__meta { display: flex; flex-wrap: wrap; gap: 10px; font: 400 13px/1.3 var(--font-mono); color: #0b0c0e; }
-  .sr-out__meta b { color: #0b0c0e; font-weight: 500; }
-  .sr-out__text { margin: 0; font-size: 13.5px; line-height: 1.45; color: #0b0c0e; }
-  .sr-burst-link { background: none; border: 0; padding: 0; font: 500 16px/1.4 var(--font-text); color: var(--p-accent); cursor: pointer; text-decoration: underline; text-underline-offset: 4px; }
+  .wb-filter[aria-pressed="true"] { background: var(--p-ink); color: var(--sr-white); border-color: var(--p-ink); }
+  .wb-presets {
+    list-style: none; margin: 0; padding: 6px; overflow-y: auto; display: grid; align-content: start; gap: 4px;
+    scrollbar-width: thin; scrollbar-color: var(--sr-track) transparent;
+  }
+  .wb-preset {
+    width: 100%; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px;
+    padding: 9px 10px; border: 1px solid transparent; border-radius: 4px;
+    background: transparent; color: var(--p-ink); cursor: pointer; font-family: var(--font-text);
+  }
+  .wb-preset:hover { background: rgb(11 12 14 / .04); }
+  .wb-preset[aria-pressed="true"] { background: var(--sr-white); border-color: var(--p-accent); }
+  .wb-preset__top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+  .wb-preset__dom { font: 500 12px/1.2 var(--font-mono); color: var(--p-muted); flex: none; }
+  .wb-preset__sub { font: 500 14px/1.3 var(--font-text); color: var(--p-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wb-preset__ttft { grid-column: 1 / -1; font: 400 12px/1.2 var(--font-mono); color: var(--p-muted); font-variant-numeric: tabular-nums; }
+  .wb-tier {
+    align-self: center; font: 500 12px/1 var(--font-mono); padding: 3px 7px; border-radius: 3px;
+    font-variant-numeric: tabular-nums;
+  }
+  .wb-tier--small { background: var(--sr-small-bg); color: var(--sr-small); }
+  .wb-tier--medium { background: var(--sr-med-bg); color: var(--sr-med); }
+  .wb-tier--large { background: var(--sr-large-bg); color: var(--sr-large); }
 
-  @media (min-width: 1024px) and (max-width: 1279px) { .app.ui { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); } }
+  .wb-inspector {
+    display: flex; flex-direction: column; gap: 10px;
+    padding: 14px 18px; min-width: 0; min-height: 0;
+  }
+  .wb-mobile-preset { display: none; }
+  .wb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .wb-head__tier { font: 500 14px/1.2 var(--font-mono); color: var(--p-accent); }
+  .wb-compare {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 10px;
+    background: var(--sr-subtle); border: 1px solid var(--line); border-radius: 4px;
+    font: 400 12px/1.35 var(--font-mono); color: var(--p-ink); font-variant-numeric: tabular-nums;
+  }
+  .wb-compare strong { font-weight: 500; }
+  .wb-compare__diff { color: var(--p-accent); font-weight: 500; }
+
+  .wb-controls { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) auto; gap: 10px; align-items: start; }
+  .wb-field label { display: flex; justify-content: space-between; gap: 8px; font: 500 12px/1.2 var(--font-text); color: var(--p-ink); margin-bottom: 4px; }
+  .wb-field__hint { display: block; margin-top: 3px; font: 400 12px/1.2 var(--font-text); color: var(--p-muted); }
+  .wb-select, .wb-input, .wb-textarea {
+    width: 100%; font: 400 14px/1.4 var(--font-text); color: var(--p-ink);
+    background: var(--sr-white); border: 1px solid var(--sr-border); border-radius: 4px;
+  }
+  .wb-select, .wb-input { height: 38px; padding: 0 9px; }
+  .wb-range { width: 100%; height: 38px; accent-color: var(--p-accent); cursor: pointer; }
+  .wb-textarea { padding: 8px 10px; min-height: 60px; max-height: 140px; resize: vertical; }
+  .wb-send {
+    height: 38px; margin-top: 19px; padding: 0 16px; border: 0; border-radius: 4px;
+    background: var(--p-ink); color: var(--sr-white); font: 500 14px/1 var(--font-text);
+    cursor: pointer; white-space: nowrap;
+  }
+  .wb-send:hover { background: var(--p-accent); }
+  .wb-send:disabled { opacity: .6; cursor: wait; }
+
+  .wb-options { border: 1px solid var(--line); border-radius: 4px; padding: 7px 10px; background: var(--sr-subtle); font-size: 12px; }
+  .wb-options summary { cursor: pointer; font-weight: 500; color: var(--p-ink); list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .wb-options summary::-webkit-details-marker { display: none; }
+  .wb-options__body { display: grid; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  .wb-checks { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .wb-check { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--p-ink); cursor: pointer; }
+  .wb-check input { accent-color: var(--p-accent); width: 16px; height: 16px; }
+
+  .wb-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 10px 12px; background: var(--sr-subtle); border: 1px solid var(--line); border-radius: 4px; }
+  .wb-meter__top { display: flex; justify-content: space-between; font: 500 12px/1.2 var(--font-mono); color: var(--p-ink); margin-bottom: 5px; font-variant-numeric: tabular-nums; }
+  .wb-track { position: relative; height: 7px; background: var(--sr-track); border-radius: 2px; }
+  .wb-fill {
+    height: 100%; width: 100%; background: var(--p-accent); border-radius: 2px;
+    transform-origin: left center; transform: scaleX(0.924);
+    transition: transform 180ms cubic-bezier(.22, 1, .36, 1);
+  }
+  .wb-pin { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--p-ink); }
+
+  .wb-out {
+    background: var(--sr-white); border: 1px solid var(--line); border-radius: 4px;
+    padding: 10px 12px; display: grid; align-content: start; gap: 6px;
+  }
+  .wb-out.is-stale .wb-out__text { opacity: .55; }
+  .wb-out__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+  .wb-out__meta { display: flex; flex-wrap: wrap; gap: 10px; font: 400 12px/1.3 var(--font-mono); color: var(--p-muted); font-variant-numeric: tabular-nums; }
+  .wb-out__meta b { color: var(--p-ink); font-weight: 500; }
+  .wb-stale-tag { font: 500 12px/1 var(--font-mono); padding: 3px 7px; border-radius: 3px; background: var(--sr-warn-bg); color: var(--sr-warn-ink); }
+  .wb-out__text { margin: 0; font-size: 14px; line-height: 1.5; color: var(--p-ink); }
+  .wb-alert { margin: 0; padding: 8px 10px; border-radius: 4px; background: var(--sr-err-bg); color: var(--sr-err-ink); font: 500 14px/1.4 var(--font-text); }
+  .wb-out__actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding-top: 4px; }
+  .wb-mini-btn {
+    min-height: 30px; padding: 0 9px; border: 1px solid var(--sr-border); border-radius: 3px;
+    background: var(--sr-subtle); color: var(--p-ink); font: 500 12px/1 var(--font-mono); cursor: pointer;
+  }
+  .wb-mini-btn:hover { background: var(--p-surface); }
+  .wb-json { margin: 6px 0 0; padding: 8px; background: var(--sr-subtle); border-radius: 3px; font: 400 12px/1.4 var(--font-mono); max-height: 120px; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+
   @media (max-width: 1023px) {
-    .app.ui { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 420px; }
-    .app > .app__pane--list { display: none; }
-    .app > .app__pane + .app__pane { border-left: 0; }
+    .wb-grid { grid-template-columns: 1fr; min-height: 0; }
+    .wb-list-pane { display: none; }
+    .wb-mobile-preset { display: block; }
   }
   @media (max-width: 639px) {
-    .app.ui { height: 500px; }
-    .sr-controls { grid-template-columns: 1fr 1fr; }
-    .sr-run { grid-column: 1 / -1; }
-    .sr-meters { grid-template-columns: 1fr; }
+    .wb-controls { grid-template-columns: 1fr; }
+    .wb-send { margin-top: 0; }
+    .wb-kbd-hint { display: none; }
+    .wb-select, .wb-input, .wb-range, .wb-send, .wb-burst-btn, .wb-filter, .wb-mini-btn { min-height: 44px; }
+    .wb-meters { grid-template-columns: 1fr; gap: 12px; }
   }
 
-  /* Features 2x2: cleanly fits 2 screens on desktop, tablet, and phone */
-  #features .panel { --p-h: 276px; }
-  @media (max-width: 1023px) { #features .panel { --p-h: 204px; } }
-  @media (max-width: 639px) { #features .panel { --p-h: 152px; } #features .stage { --fade-h: 40px; } }
+  /* Features 2x2: authentic ML visuals, zero desert painting or clipped axes */
+  #features .panel { --p-h: 288px; background: var(--p-bg); border: 1px solid var(--line); }
+  #features .panel::before, #features .panel::after { display: none; }
+  .sr-card-pad { padding: 18px; height: 100%; display: grid; align-content: center; }
+  .sr-cascade {
+    background: var(--sr-white); border: 1px solid var(--line); border-radius: 6px;
+    padding: 14px 16px; display: grid; gap: 10px; font-size: 14px; color: var(--p-ink);
+  }
+  .sr-cascade__step { display: grid; gap: 4px; padding: 9px 11px; border-radius: 4px; background: var(--sr-subtle); border: 1px solid var(--line); }
+  .sr-cascade__step--ok { background: var(--sr-small-bg); border-color: color-mix(in srgb, var(--sr-small) 35%, transparent); }
+  .sr-cascade__top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: 500 12px/1.2 var(--font-mono); }
+  .sr-cascade__flag { color: var(--sr-large); }
+  .sr-cascade__pass { color: var(--sr-small); }
+  .sr-cascade__txt { margin: 0; font-size: 14px; line-height: 1.4; color: var(--p-ink); }
+  @media (max-width: 1023px) { #features .panel { --p-h: 248px; } }
+  @media (max-width: 639px) { #features .panel { --p-h: 236px; } }
 
-  /* Architecture split diagram frame */
-  #architecture .frame--split { height: 540px; background: var(--g-alt); }
-  #architecture .facts { display: grid; gap: 12px; margin: var(--s-5) 0 var(--s-5); padding: 0; list-style: none; }
-  #architecture .facts li { padding-top: 12px; border-top: 1px solid var(--line); font-size: 16px; color: var(--ink); }
-  @media (max-width: 1023px) { #architecture .frame--split { height: 360px; } }
+  /* Architecture split: dot pattern confined to the diagram frame, clean providers + stack */
+  #architecture .frame--split {
+    height: 520px; background: var(--sr-white); border: 1px solid var(--line);
+    background-image: radial-gradient(circle, rgb(11 12 14 / .12) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  #architecture .facts { display: grid; gap: 12px; margin: var(--s-5) 0; padding: 0; list-style: none; }
+  #architecture .facts li { padding-top: 12px; border-top: 1px solid var(--line); font-size: 16px; color: var(--p-ink); }
+  .provider-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--s-4); margin-bottom: var(--s-5); }
+  .provider-tag { font: 500 12px/1 var(--font-mono); padding: 6px 10px; border: 1px solid var(--sr-border); border-radius: 3px; background: var(--sr-white); color: var(--p-ink); }
+  @media (max-width: 1023px) { #architecture .frame--split { height: 380px; } }
   @media (max-width: 639px) { #architecture .frame--split { height: 300px; } }
 
-  /* Benchmarks split: comparison list + real Pareto plot */
-  #benchmarks .bench-frame { background: #ffffff; border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px; height: 520px; }
-  #benchmarks .bench-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  /* Benchmarks: aligned 5-row table + 3-chart accessible tab switcher */
   .bench-rows { list-style: none; margin: 0; padding: 0; }
-  .bench-rows li { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
-  .bench-rows__name { font-weight: 500; font-size: 16px; color: var(--ink); }
-  .bench-rows__val { font: 500 14px/1.3 var(--font-mono); color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
-  .bench-rows__meta { grid-column: 1 / -1; margin: 0; font: 400 14px/1.4 var(--font-mono); color: var(--muted); }
-  @media (max-width: 1023px) { #benchmarks .bench-frame { height: 380px; } }
-  @media (max-width: 639px) {
-    .bench-rows li { grid-template-columns: minmax(0, 1fr) 112px; padding: 8px 0; }
-    .bench-rows__meta { font-size: 13px; }
-    #benchmarks .bench-frame { padding: 8px; height: 280px; }
+  .bench-rows li { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 3px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .bench-rows__name { font-weight: 500; font-size: 16px; color: var(--p-ink); }
+  .bench-rows__val { font: 500 14px/1.3 var(--font-mono); color: var(--p-ink); font-variant-numeric: tabular-nums; text-align: right; }
+  .bench-rows__meta { grid-column: 1 / -1; margin: 0; font: 400 12px/1.4 var(--font-mono); color: var(--p-muted); }
+  .bench-visual-col { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; }
+  .bench-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+  .bench-tab {
+    min-height: 36px; padding: 0 12px; border: 1px solid var(--sr-border); border-radius: 3px;
+    background: var(--sr-white); color: var(--p-ink); font: 500 12px/1 var(--font-mono); cursor: pointer;
   }
+  .bench-tab[aria-selected="true"] { background: var(--p-ink); color: var(--sr-white); border-color: var(--p-ink); }
+  .bench-card {
+    background: var(--sr-white); border: 1px solid var(--line); border-radius: var(--r-md);
+    padding: 16px; display: flex; align-items: center; justify-content: center; min-height: 430px;
+  }
+  .bench-card img { width: 100%; height: auto; max-height: 410px; object-fit: contain; display: block; }
+  @media (max-width: 639px) {
+    .bench-tab { min-height: 44px; }
+    .bench-rows li { grid-template-columns: minmax(0, 1fr) 112px; padding: 8px 0; }
+    .bench-card { padding: 10px; min-height: 240px; }
+  }
+
+  /* Closing quickstart block (replaces circular scroll loop & giant decorative wordmark) */
+  .deploy-box {
+    margin-top: var(--s-5); background: var(--p-inv-bg); color: var(--p-inv-ink);
+    border-radius: var(--r-sm); padding: 16px 20px; display: grid; gap: 10px;
+  }
+  .deploy-box__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; font: 500 12px/1 var(--font-mono); color: var(--p-inv-muted); }
+  .deploy-copy {
+    min-height: 32px; padding: 0 11px; border: 1px solid rgb(255 255 255 / .24); border-radius: 3px;
+    background: transparent; color: var(--sr-white); font: 500 12px/1 var(--font-mono); cursor: pointer;
+  }
+  .deploy-copy:hover { background: rgb(255 255 255 / .12); }
+  .deploy-code { margin: 0; padding-bottom: 4px; font: 400 14px/1.6 var(--font-mono); color: var(--p-inv-ink); overflow-x: auto; white-space: pre; }
+  @media (max-width: 639px) { .deploy-copy { min-height: 44px; } }
 </style>
 </head>
 <body>
-<!-- type: software
-     deal: hero centred, nav nav-cards, close close-word, footer footer-columns, rhythm surface-pairs, buttons arrow, mark stack, ground sage, palette cool-grey-cobalt, type plex, radius sharp, effect gradient-mesh (hero) + painterly-landscape (card), grounds workbench:bg-band architecture:bg-dots
-     moments: iris-opens (#features) -->
 
 <header class="nav">
   <div class="wrap nav__bar">
     <a class="skip-link" href="#top">Skip to content</a>
     <a class="nav__logo" href="#top"><span class="mark" data-mark="stack" aria-hidden="true"></span>StrataRoute</a>
     <nav class="nav__links" aria-label="Main">
-      <div class="nav__item">
-        <a class="nav__link" href="#features">Routing <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <div class="nav__menu">
-          <div class="wrap grid">
-            <a class="menu-card span-4" href="#workbench">
-              <div class="panel"><div class="stage stage--fade-br"><div class="at-corner" style="--ax:16px;--ay:16px;width:360px">
-                <div class="ui ui-panel ui-stat" data-ui="stat" data-ui-still>
-                  <div class="ui-stat__head"><div class="ui-stat__top"><span class="ui-stat__label">Cost saved at 95% quality</span></div><div class="ui-stat__line"><span class="ui-stat__num">48.1%</span></div></div>
-                </div>
-              </div></div></div>
-              <span class="t-card">Live workbench</span>
-              <span class="t-small muted">Test prompts and sweep quality thresholds live</span>
-            </a>
-            <a class="menu-card span-4" href="#features">
-              <div class="panel"><div class="stage stage--fade-br"><div class="at-corner" style="--ax:16px;--ay:16px;width:360px">
-                <div class="ui ui-panel ui-term" data-ui="terminal-run" data-ui-still>
-                  <div class="ui-term__head"><span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="ui-term__title">strataroute</span></div>
-                  <div class="ui-term__screen"><div class="ui-term__track"><div class="ui-term__ln ui-term__cmd"><span class="ui-term__sig">$</span><span class="ui-term__typed">pytest -q</span></div><div class="ui-term__ln ui-term__sum"><span class="ui-term__key">Suites</span><span class="ui-term__val">13 passed</span></div></div></div>
-                </div>
-              </div></div></div>
-              <span class="t-card">Routing mechanisms</span>
-              <span class="t-small muted">Calibrated heads, cascades, and bounded loads</span>
-            </a>
-            <a class="menu-card span-4" href="#architecture">
-              <div class="panel"><div class="stage stage--fade-br"><div class="at-corner" style="--ax:16px;--ay:16px;width:360px">
-                <div class="ui ui-panel ui-stat" data-ui="stat" data-ui-still>
-                  <div class="ui-stat__head"><div class="ui-stat__top"><span class="ui-stat__label">KV-cache prefix hit rate</span></div><div class="ui-stat__line"><span class="ui-stat__num">87.6%</span></div></div>
-                </div>
-              </div></div></div>
-              <span class="t-card">Cloud stack</span>
-              <span class="t-small muted">FastAPI, Redis, KEDA, Prometheus, Terraform</span>
-            </a>
-          </div>
-        </div>
-      </div>
       <div class="nav__item"><a class="nav__link" href="#workbench">Workbench</a></div>
+      <div class="nav__item"><a class="nav__link" href="#features">Mechanisms</a></div>
       <div class="nav__item"><a class="nav__link" href="#architecture">Stack</a></div>
       <div class="nav__item"><a class="nav__link" href="#faq">Questions</a></div>
       <div class="nav__item"><a class="nav__link" href="#benchmarks">Benchmarks</a></div>
@@ -248,137 +344,178 @@
   </div>
 </header>
 
-<main id="top">
-  <!-- SCREEN 1: HERO (centred, 1 screen) -->
+<main id="top" tabindex="-1">
+  <!-- SCREEN 1: HERO -->
   <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text">
       <div class="hero__c">
         <a class="pill" href="#benchmarks"><span>StrataRoute 0.1</span><span class="muted">48.1% lower spend at 95% quality</span></a>
-        <h1 id="hero-h" aria-label="LLM router for platform teams"><span class="ly-mark" aria-hidden="true"></span> LLM router for platform teams</h1>
+        <h1 id="hero-h">LLM router for platform teams</h1>
         <p class="hero__lead">Routes each OpenAI-compatible request across 8B, 32B, and 70B models in 6.46 ms p95 using calibrated complexity heads and bounded-load prefix hashing.</p>
         <div class="btn-row">
           <a class="btn btn--primary" href="#workbench">Try the router<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
           <a class="btn btn--secondary" href="#benchmarks">Compare routers</a>
         </div>
       </div>
-      <div class="hero__window" data-fx="gradient-mesh" data-fx-seed="14" role="img" aria-label="StrataRoute routing a number-theory proof to the 70B tier">
-        <div class="ly-piece sr-hwin" aria-hidden="true">
-          <div class="sr-hwin__bar">
+      <div class="hero__window" data-fx="gradient-mesh" data-fx-seed="14">
+        <div class="ly-piece sr-hwin" role="img" aria-label="StrataRoute routing a number-theory proof to the 70B tier while the length heuristic would misroute it to 8B">
+          <div class="sr-hwin__bar" aria-hidden="true">
             <span class="sr-hwin__dots"><i></i><i></i><i></i></span>
             <span><b>POST /v1/chat/completions</b> · calibrated_ml</span>
             <span class="sp"></span>
             <span>&tau;=0.72 · 1.25x cap</span>
           </div>
-          <div class="sr-hwin__body">
-            <div class="sr-htrace" data-ly-steps="900">
-              <div class="sr-hprompt">Prove there are infinitely many primes congruent to 3 mod 4.</div>
-              <div class="sr-hmeta" data-step>
-                <span>Router: <strong>1.93 ms</strong></span>
-                <span>P(Small): <strong>9.4%</strong></span>
-                <span>Prefix: <strong>a91f4c0e</strong></span>
-                <span>Replica: <strong>large-gpu-1</strong></span>
-              </div>
-              <div class="sr-hreply" data-step>Assume finitely many such primes and set N = 4(p1..pk) - 1. Because N ≡ 3 mod 4, some prime divisor q of N satisfies q ≡ 3 mod 4 outside the list.</div>
-              <div class="sr-hpills" data-step><span>llama-3.3-70b</span><span>TTFT 118 ms</span><span>KV prefix hit</span></div>
+          <div class="sr-htrace" aria-hidden="true">
+            <div class="sr-hprompt">Prove there are infinitely many primes congruent to 3 mod 4.</div>
+            <div class="sr-hmeta">
+              <span>Router: <strong>1.93 ms</strong></span>
+              <span>P(Small): <strong>9.4%</strong></span>
+              <span>Length baseline: <strong>8B (miss)</strong></span>
+              <span>Replica: <strong>large-gpu-1</strong></span>
             </div>
+            <div class="sr-hreply">Assume finitely many such primes and set N = 4(p1..pk) - 1. Because N ≡ 3 mod 4, some prime divisor q of N satisfies q ≡ 3 mod 4 outside the list.</div>
+            <div class="sr-hpills"><span>llama-3.3-70b</span><span>TTFT 118 ms</span><span>KV prefix hit</span></div>
           </div>
         </div>
       </div>
     </div></div>
   </section>
 
-  <!-- SCREEN 2: LIVE INTERACTIVE WORKBENCH (app-frame, 1 screen, bg-band) -->
+  <!-- SCREEN 2: CANONICAL INTERACTIVE WORKBENCH -->
   <section class="section bg-band" id="workbench" aria-labelledby="workbench-h">
     <div class="wrap">
       <div class="grid">
         <h2 class="span-5" id="workbench-h">Live LLM router workbench</h2>
-        <div class="span-6 start-7 stack-3">
-          <p class="t-lead">Pick a preset or enter a prompt. Drag &tau; to watch calibrated probabilities switch tiers across 8B, 32B, and 70B replicas.</p>
-          <p><button type="button" class="sr-burst-link" id="wb-burst-btn">Run 20-request live burst</button> &nbsp; <span class="t-small" id="wb-live-stats">Ready for live requests</span></p>
+        <div class="span-6 start-7">
+          <p class="t-lead">Test any prompt against the calibrated router and compare its tier choice live against a naive prompt-length baseline.</p>
         </div>
       </div>
 
-      <div class="ui app" aria-label="Interactive StrataRoute gateway workbench">
-        <div class="app__pane app__pane--list">
-          <div class="ui ui-panel ui-win" data-ui="window" data-ui-still>
-            <div class="ui-win__bar">
-              <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-              <span class="ui-win__crumb">Gateway <i>/</i> <b>Requests</b></span>
-              <span class="ui-spacer"></span>
-              <span class="ui-win__search"><span class="ui-win__ph" id="wb-provider-badge">simulator</span></span>
-            </div>
-            <div class="ui-win__body">
-              <nav class="ui-win__side" aria-label="Tier filters">
-                <span class="ui-win__nav is-on">All<em id="wb-cnt-all">9</em></span>
-                <span class="ui-win__nav">Small 8B<em id="wb-cnt-small">4</em></span>
-                <span class="ui-win__nav">Med 32B<em id="wb-cnt-med">2</em></span>
-                <span class="ui-win__nav">Large 70B<em id="wb-cnt-large">3</em></span>
-              </nav>
-              <div class="ui-win__main">
-                <div class="ui-win__cols" aria-hidden="true"><span>Domain</span><span>Prompt</span><span>Tier</span><span>TTFT</span></div>
-                <ul class="ui-win__rows" id="wb-preset-rows">
-                  <li class="ui-win__row is-selected" data-preset="0" tabindex="0"><span class="ui-win__who">Factual</span><span class="ui-win__sub">What is the capital of France?</span><span class="ui-win__st is-done">8B</span><span class="ui-win__age">52ms</span></li>
-                  <li class="ui-win__row" data-preset="1" tabindex="0"><span class="ui-win__who">Summary</span><span class="ui-win__sub">Summarize 14-branch retail memo</span><span class="ui-win__st is-done">8B</span><span class="ui-win__age">61ms</span></li>
-                  <li class="ui-win__row" data-preset="2" tabindex="0"><span class="ui-win__who">Coding</span><span class="ui-win__sub">Thread-safe LRU cache with TTL</span><span class="ui-win__st">32B</span><span class="ui-win__age">132ms</span></li>
-                  <li class="ui-win__row" data-preset="3" tabindex="0"><span class="ui-win__who">Proof</span><span class="ui-win__sub">Infinitely many primes 3 mod 4</span><span class="ui-win__st is-you">70B</span><span class="ui-win__age">274ms</span></li>
-                  <li class="ui-win__row" data-preset="4" tabindex="0"><span class="ui-win__who">Systems</span><span class="ui-win__sub">Multi-region vLLM K8s design</span><span class="ui-win__st is-you">70B</span><span class="ui-win__age">298ms</span></li>
-                  <li class="ui-win__row" data-preset="5" tabindex="0"><span class="ui-win__who">Extract</span><span class="ui-win__sub">Parse billing ticket into JSON</span><span class="ui-win__st is-done">8B</span><span class="ui-win__age">48ms</span></li>
-                  <li class="ui-win__row" data-preset="6" tabindex="0"><span class="ui-win__who">SQL</span><span class="ui-win__sub">7-day cohort rolling retention</span><span class="ui-win__st">32B</span><span class="ui-win__age">126ms</span></li>
-                  <li class="ui-win__row" data-preset="7" tabindex="0"><span class="ui-win__who">Consensus</span><span class="ui-win__sub">Prove FLP impossibility theorem</span><span class="ui-win__st is-you">70B</span><span class="ui-win__age">286ms</span></li>
-                  <li class="ui-win__row" data-preset="8" tabindex="0"><span class="ui-win__who">Grammar</span><span class="ui-win__sub">Rewrite customer shipping reply</span><span class="ui-win__st is-done">8B</span><span class="ui-win__age">44ms</span></li>
-                </ul>
-              </div>
-            </div>
+      <div class="wb-shell" aria-label="Interactive StrataRoute gateway workbench">
+        <div class="wb-bar">
+          <div class="wb-bar__left">
+            <span class="wb-provider" id="wb-provider-badge">Provider: simulator</span>
+            <span class="wb-telemetry" id="wb-live-stats" role="status" aria-live="polite">Session: <b>0</b> reqs · Ready</span>
+          </div>
+          <div class="wb-bar__right">
+            <button type="button" class="wb-burst-btn" id="wb-burst-btn">Run 20-request burst</button>
           </div>
         </div>
 
-        <div class="app__pane app__pane--open">
-          <div class="sr-pane">
-            <div class="sr-pane__head">
-              <span class="sr-pane__title">Calibrated route inspector</span>
-              <span class="sr-pane__live" id="wb-tier-badge">SMALL · llama-3.1-8b-instant</span>
+        <div class="wb-grid">
+          <div class="wb-list-pane">
+            <div class="wb-filters" role="group" aria-label="Filter benchmark presets by expected tier">
+              <button type="button" class="wb-filter" data-filter="all" aria-pressed="true">All (9)</button>
+              <button type="button" class="wb-filter" data-filter="small" aria-pressed="false">8B (4)</button>
+              <button type="button" class="wb-filter" data-filter="medium" aria-pressed="false">32B (2)</button>
+              <button type="button" class="wb-filter" data-filter="large" aria-pressed="false">70B (3)</button>
+            </div>
+            <ul class="wb-presets" id="wb-preset-rows">
+              <li><button type="button" class="wb-preset" data-preset="0" data-tier="small" aria-pressed="true"><span class="wb-preset__top"><span class="wb-preset__dom">Factual</span><span class="wb-preset__sub">What is the capital of France?</span></span><span class="wb-tier wb-tier--small">8B</span><span class="wb-preset__ttft">Expected ~52 ms TTFT</span></button></li>
+              <li><button type="button" class="wb-preset" data-preset="1" data-tier="small" aria-pressed="false"><span class="wb-preset__top"><span class="wb-preset__dom">Long memo</span><span class="wb-preset__sub">Summarize 14-branch retail memo (length trap)</span></span><span class="wb-tier wb-tier--small">8B</span><span class="wb-preset__ttft">Expected ~61 ms TTFT</span></button></li>
+              <li><button type="button" class="wb-preset" data-preset="2" data-tier="medium" aria-pressed="false"><span class="wb-preset__top"><span class="wb-preset__dom">Coding</span><span class="wb-preset__sub">Thread-safe LRU cache with TTL</span></span><span class="wb-tier wb-tier--medium">32B</span><span class="wb-preset__ttft">Expected ~132 ms TTFT</span></button></li>
+              <li><button type="button" class="wb-preset" data-preset="3" data-tier="large" aria-pressed="false"><span class="wb-preset__top"><span class="wb-preset__dom">Short proof</span><span class="wb-preset__sub">Infinitely many primes 3 mod 4 (length trap)</span></span><span class="wb-tier wb-tier--large">70B</span><span class="wb-preset__ttft">Expected ~274 ms TTFT</span></button></li>
+              <li><button type="button" class="wb-preset" data-preset="4" data-tier="large" aria-pressed="false"><span class="wb-preset__top"><span class="wb-preset__dom">Systems</span><span class="wb-preset__sub">Multi-region vLLM K8s architecture</span></span><span class="wb-tier wb-tier--large">70B</span><span class="wb-preset__ttft">Expected ~298 ms TTFT</span></button></li>
+              <li><button type="button" class="wb-preset" data-preset="5" data-tier="small" aria-pressed="false"><span class="wb-preset__top"><span class="wb-preset__dom">Extract</span><span class="wb-preset__sub">Parse billing ticket into JSON</span></span><span class="wb-tier wb-tier--small">8B</span><span class="wb-preset__ttft">Expected ~48 ms TTFT</span></button></li>
+              <li><button type="button" class="wb-preset" data-preset="6" data-tier="medium" aria-pressed="false"><span class="wb-preset__top"><span class="wb-preset__dom">SQL</span><span class="wb-preset__sub">7-day cohort rolling retention</span></span><span class="wb-tier wb-tier--medium">32B</span><span class="wb-preset__ttft">Expected ~126 ms TTFT</span></button></li>
+              <li><button type="button" class="wb-preset" data-preset="7" data-tier="large" aria-pressed="false"><span class="wb-preset__top"><span class="wb-preset__dom">Consensus</span><span class="wb-preset__sub">Prove FLP impossibility theorem</span></span><span class="wb-tier wb-tier--large">70B</span><span class="wb-preset__ttft">Expected ~286 ms TTFT</span></button></li>
+              <li><button type="button" class="wb-preset" data-preset="8" data-tier="small" aria-pressed="false"><span class="wb-preset__top"><span class="wb-preset__dom">Rewrite</span><span class="wb-preset__sub">Customer shipping delay apology</span></span><span class="wb-tier wb-tier--small">8B</span><span class="wb-preset__ttft">Expected ~44 ms TTFT</span></button></li>
+            </ul>
+          </div>
+
+          <div class="wb-inspector">
+            <div class="wb-field wb-mobile-preset">
+              <label for="wb-preset-select">Benchmark preset</label>
+              <select class="wb-select" id="wb-preset-select">
+                <option value="0">Factual — Capital of France (8B)</option>
+                <option value="1">Long memo — 14-branch summary trap (8B)</option>
+                <option value="2">Coding — Thread-safe LRU cache (32B)</option>
+                <option value="3">Short proof — Primes 3 mod 4 trap (70B)</option>
+                <option value="4">Systems — Multi-region vLLM K8s (70B)</option>
+                <option value="5">Extract — Billing ticket JSON (8B)</option>
+                <option value="6">SQL — 7-day cohort retention (32B)</option>
+                <option value="7">Consensus — FLP impossibility proof (70B)</option>
+                <option value="8">Rewrite — Customer shipping email (8B)</option>
+              </select>
             </div>
 
-            <div class="sr-controls">
-              <div class="sr-ctrl">
-                <label for="wb-policy">Policy</label>
-                <select id="wb-policy">
-                  <option value="calibrated_ml" selected>calibrated_ml</option>
-                  <option value="linucb_bandit">linucb_bandit</option>
-                  <option value="heuristic">heuristic</option>
-                  <option value="always_large">always_large</option>
+            <div class="wb-head">
+              <span class="wb-head__tier" id="wb-tier-badge" aria-live="polite">SMALL · llama-3.1-8b-instant</span>
+              <span class="wb-field__hint wb-kbd-hint">⌘/Ctrl + Enter to send</span>
+            </div>
+
+            <div class="wb-compare" id="wb-compare" aria-live="polite">
+              <span>StrataRoute: <strong id="wb-cmp-sr">SMALL (8B)</strong></span>
+              <span>·</span>
+              <span>Length baseline: <strong id="wb-cmp-heur">SMALL (8B)</strong></span>
+              <span class="wb-compare__diff" id="wb-cmp-note">Both agree on short factual query</span>
+            </div>
+
+            <div class="wb-controls">
+              <div class="wb-field">
+                <label for="wb-policy">Routing policy</label>
+                <select class="wb-select" id="wb-policy">
+                  <option value="calibrated_ml" selected>Calibrated ML (dual-head)</option>
+                  <option value="linucb_bandit">LinUCB Bandit (online)</option>
+                  <option value="heuristic">Heuristic Length (baseline)</option>
+                  <option value="always_large">Always-Large (70B ceiling)</option>
                 </select>
               </div>
-              <div class="sr-ctrl">
-                <label for="wb-tau">Threshold &tau;<span id="wb-tau-val">0.72</span></label>
-                <input id="wb-tau" type="range" min="0.10" max="0.98" step="0.02" value="0.72">
+              <div class="wb-field">
+                <label for="wb-tau">Quality threshold &tau; <span id="wb-tau-val">0.72</span></label>
+                <input class="wb-range" id="wb-tau" type="range" min="0.10" max="0.98" step="0.02" value="0.72" aria-describedby="wb-tau-hint">
+                <span class="wb-field__hint" id="wb-tau-hint">Lower &tau; saves cost · Higher &tau; favors accuracy</span>
               </div>
-              <button type="button" class="sr-run" id="wb-send-btn">Send prompt</button>
+              <button type="button" class="wb-send" id="wb-send-btn">Send prompt</button>
             </div>
 
-            <div>
-              <label class="sr-field-lbl" for="wb-prompt">Prompt</label>
-              <textarea class="sr-prompt" id="wb-prompt">What is the capital of France? Answer in one sentence.</textarea>
+            <div class="wb-field">
+              <label for="wb-prompt">Prompt</label>
+              <textarea class="wb-textarea" id="wb-prompt">What is the capital of France? Answer in one sentence.</textarea>
             </div>
 
-            <div class="sr-out">
-              <div class="sr-meters">
-                <div>
-                  <div class="sr-meter__top"><span>P(Small 8B)</span><span id="wb-ps-val">92.4%</span></div>
-                  <div class="sr-track"><div class="sr-fill" id="wb-ps-bar" style="width:92.4%"></div><div class="sr-pin" id="wb-pin" style="left:72%"></div></div>
+            <details class="wb-options">
+              <summary>System prompt &amp; gateway options <span class="wb-field__hint" id="wb-sys-preview">Concise assistant</span></summary>
+              <div class="wb-options__body">
+                <div class="wb-field">
+                  <label for="wb-system">System prompt (hashes into KV prefix ring)</label>
+                  <input class="wb-input" id="wb-system" type="text" value="You are a concise, accurate AI assistant.">
                 </div>
-                <div>
-                  <div class="sr-meter__top"><span>P(Med 32B)</span><span id="wb-pm-val">98.1%</span></div>
-                  <div class="sr-track"><div class="sr-fill" id="wb-pm-bar" style="width:98.1%"></div></div>
+                <div class="wb-checks">
+                  <label class="wb-check"><input type="checkbox" id="wb-cascade" checked> Confidence cascade</label>
+                  <label class="wb-check"><input type="checkbox" id="wb-bypass-cache"> Bypass semantic cache</label>
                 </div>
               </div>
-              <div class="sr-out__meta" id="wb-meta-line">
-                <span>Replica: <b>small-gpu-0</b></span>
-                <span>Prefix: <b>e3a219c0</b></span>
-                <span>Router: <b>1.87 ms</b></span>
-                <span>Saved: <b>94.2%</b></span>
+            </details>
+
+            <div class="wb-meters">
+              <div>
+                <div class="wb-meter__top"><span>P(Small 8B)</span><span id="wb-ps-val">92.4%</span></div>
+                <div class="wb-track"><div class="wb-fill" id="wb-ps-bar" style="transform:scaleX(0.924)"></div><div class="wb-pin" id="wb-pin-small" style="left:72%" title="Small tier threshold τ"></div></div>
               </div>
-              <p class="sr-out__text" id="wb-output">Paris is the capital of France.</p>
+              <div>
+                <div class="wb-meter__top"><span>P(Med 32B)</span><span id="wb-pm-val">98.1%</span></div>
+                <div class="wb-track"><div class="wb-fill" id="wb-pm-bar" style="transform:scaleX(0.981)"></div><div class="wb-pin" id="wb-pin-med" style="left:45%" title="Medium tier threshold 0.45"></div></div>
+              </div>
+            </div>
+
+            <div class="wb-out" id="wb-out-box" aria-live="polite">
+              <p class="wb-alert" id="wb-error" role="alert" hidden></p>
+              <div class="wb-out__head">
+                <div class="wb-out__meta" id="wb-meta-line">
+                  <span>Replica: <b>small-gpu-0</b></span>
+                  <span>Prefix: <b>e3a219c0</b></span>
+                  <span>Router: <b>1.87 ms</b></span>
+                  <span>Saved: <b>94.2%</b></span>
+                </div>
+                <span class="wb-stale-tag" id="wb-stale-tag" hidden>Preview updated — press Send prompt</span>
+              </div>
+              <p class="wb-out__text" id="wb-output">Paris is the capital of France.</p>
+              <div class="wb-out__actions">
+                <button type="button" class="wb-mini-btn" id="wb-copy-curl">Copy curl</button>
+                <button type="button" class="wb-mini-btn" id="wb-toggle-json" aria-expanded="false">Inspect JSON</button>
+              </div>
+              <pre class="wb-json" id="wb-raw-json" hidden></pre>
             </div>
           </div>
         </div>
@@ -386,7 +523,7 @@
     </div>
   </section>
 
-  <!-- SCREENS 3-4: FOUR MECHANISMS (features-2x2, 2 screens .g2, .ground-surface + iris-opens moment) -->
+  <!-- SCREENS 3-4: FOUR MECHANISMS -->
   <section class="section g2 ground-surface" id="features" style="--h: 2; --hm: 2;" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="features-h">
     <div class="wrap">
       <div class="group">
@@ -397,50 +534,45 @@
           <article class="card card--row card--open span-6">
             <h3>Calibrated router heads</h3>
             <p>Two Platt-calibrated heads score n-grams and 20 structural cues so you sweep accuracy versus spend at runtime.</p>
-            <div class="panel" data-fx="painterly-landscape" data-fx-seed="21" data-fx-palette='{"bg":"#a3b0b6","accent":"#c49a6c"}' data-fx-params='{"blur":1,"brush":0.35,"slope":0,"hillY":0.3,"horizon":0.62,"drift":0}'>
-              <div class="stage stage--fade-b"><div class="at-rise fit to-edge" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:36px;--ay-sm:16px" data-ui-loop>
-                <div class="ui ui-panel ui-stat" data-ui="stat" data-ui-opts='{"fill":true}' data-from="42" data-to="48" data-suffix="%">
+            <div class="panel">
+              <div class="sr-card-pad">
+                <div class="ui ui-panel ui-stat" style="width:100%;box-shadow:none">
                   <div class="ui-stat__head">
                     <div class="ui-stat__top"><span class="ui-stat__label">Cost saved at 95% quality</span><span class="ui-stat__range">Holdout n=600</span></div>
-                    <div class="ui-stat__line"><span class="ui-stat__num" data-stat-num>48%</span><span class="ui-chip ui-chip--plain ui-stat__delta">0.055 ECE</span><span class="ui-stat__sub">vs. 0% length heuristic</span></div>
+                    <div class="ui-stat__line"><span class="ui-stat__num">48.1%</span><span class="ui-chip ui-chip--plain ui-stat__delta">0.055 ECE</span><span class="ui-stat__sub">vs. 0% length heuristic</span></div>
                   </div>
                   <div class="ui-stat__chart">
-                    <svg class="ui-stat__svg" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
-                      <path class="ui-stat__grid" d="M0 30.5H400M0 60.5H400M0 90.5H400"/>
-                      <path class="ui-stat__cover" fill-rule="evenodd" d=""/>
-                      <g class="ui-stat__bars"><rect rx="2" x="0" y="72" width="24" height="48"/><rect rx="2" x="34" y="64" width="24" height="56"/><rect rx="2" x="68" y="58" width="24" height="62"/><rect rx="2" x="102" y="52" width="24" height="68"/><rect rx="2" x="136" y="45" width="24" height="75"/><rect rx="2" x="170" y="38" width="24" height="82"/><rect rx="2" x="204" y="33" width="24" height="87"/><rect rx="2" x="238" y="29" width="24" height="91"/><rect rx="2" x="272" y="25" width="24" height="95"/><rect rx="2" x="306" y="21" width="24" height="99"/><rect rx="2" x="340" y="18" width="24" height="102"/><rect rx="2" x="374" y="15" width="24" height="105"/></g>
+                    <svg class="ui-stat__svg" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+                      <path class="ui-stat__grid" d="M0 25.5H400M0 50.5H400M0 75.5H400"/>
+                      <g class="ui-stat__bars"><rect rx="2" x="0" y="62" width="24" height="38"/><rect rx="2" x="34" y="55" width="24" height="45"/><rect rx="2" x="68" y="49" width="24" height="51"/><rect rx="2" x="102" y="43" width="24" height="57"/><rect rx="2" x="136" y="37" width="24" height="63"/><rect rx="2" x="170" y="31" width="24" height="69"/><rect rx="2" x="204" y="26" width="24" height="74"/><rect rx="2" x="238" y="22" width="24" height="78"/><rect rx="2" x="272" y="18" width="24" height="82"/><rect rx="2" x="306" y="14" width="24" height="86"/><rect rx="2" x="340" y="11" width="24" height="89"/><rect rx="2" x="374" y="8" width="24" height="92"/></g>
                     </svg>
                     <div class="ui-stat__axis" aria-hidden="true"><span>&tau;=0.15</span><span>&tau;=0.72</span><span>&tau;=0.94</span></div>
                   </div>
                 </div>
-              </div></div>
+              </div>
             </div>
           </article>
 
           <article class="card card--row card--open span-6">
             <h3>Confidence cascade for 8B misses</h3>
-            <p>The cascade verifier checks hedging, refusals, and requested code or JSON structure, promoting misses to stronger tiers.</p>
+            <p>The cascade verifier inspects hedging, refusals, and requested code or JSON structure, promoting misses to stronger tiers.</p>
             <div class="panel">
-              <div class="stage"><div class="at-rise fit" style="--fit-max:440px;--ax:max(24px, 50% - 220px);--ay:24px;--ay-sm:14px">
-                <div class="ui ui-panel ui-term" data-ui="terminal-run">
-                  <div class="ui-term__head">
-                    <span class="ui-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                    <span class="ui-term__title">strataroute/tests</span>
-                    <span class="ui-meta">pytest</span>
-                    <span class="ui-spacer"></span>
-                    <span class="ui-chip ui-chip--plain ui-term__branch">main</span>
+              <div class="sr-card-pad">
+                <div class="sr-cascade" role="img" aria-label="An 8B response flagged for hedging and escalated to the 32B tier">
+                  <div class="sr-cascade__step">
+                    <div class="sr-cascade__top"><span>1. Small tier · llama-3.1-8b</span><span class="sr-cascade__flag">conf 0.36 &lt; 0.58</span></div>
+                    <p class="sr-cascade__txt">"I am not sure I can verify all edge cases of this FLP consensus proof..."</p>
                   </div>
-                  <div class="ui-term__screen" data-term-screen>
-                    <div class="ui-term__track" data-term-track>
-                      <div class="ui-term__ln ui-term__cmd"><span class="ui-term__cwd">~/strataroute</span><span class="ui-term__sig">$</span><span class="ui-term__typed" data-term-cmd>uv run pytest -v</span></div>
-                      <div class="ui-term__ln ui-term__meter" data-term-out data-term-meter><span class="ui-term__bar" style="--p:1"><i></i></span><span class="ui-term__count" data-term-count>5 of 5 suites</span></div>
-                      <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">test_router.py</span><span class="ui-term__n">3 passed</span><span class="ui-term__t">1.4s</span></div>
-                      <div class="ui-term__ln ui-term__log" data-term-out data-term-step><svg class="ui-term__tick" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg><span class="ui-term__path">test_gateway_api.py</span><span class="ui-term__n">4 passed</span><span class="ui-term__t">640ms</span></div>
-                      <div class="ui-term__ln ui-term__done" data-term-out data-term-done><span class="ui-term__ok"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.3 2.4 2.4 4.6-5"/></svg></span><b>13 passed</b><span class="ui-term__dim">in 2.7s</span></div>
-                    </div>
+                  <div class="sr-cascade__step">
+                    <div class="sr-cascade__top"><span>2. Verifier check</span><span class="sr-cascade__flag">hedging_detected -> escalate</span></div>
+                    <p class="sr-cascade__txt">Triggers automatic promotion to medium tier before returning to client.</p>
+                  </div>
+                  <div class="sr-cascade__step sr-cascade__step--ok">
+                    <div class="sr-cascade__top"><span>3. Medium tier · qwen-2.5-32b</span><span class="sr-cascade__pass">verified · conf 0.88</span></div>
+                    <p class="sr-cascade__txt">Returns complete bivalent-configuration proof with zero client retry.</p>
                   </div>
                 </div>
-              </div></div>
+              </div>
             </div>
           </article>
         </div>
@@ -451,7 +583,7 @@
           <h3>Bounded-load 1.25x prefix ring</h3>
           <p>Consistent hashing pins shared system prompts to one replica while capping active slots at 1.25× average load.</p>
           <div class="panel">
-            <div class="dg" data-dg-still data-diagram><script type="application/json">{"layout":"lanes","ground":"none","alt":"Prompt prefix hashes route through a 1.25x bounded-load hash ring to three GPU replicas.","input":{"label":"Prefix","icon":"ui:hash"},"core":{"label":"Ring 1.25x","icon":"ui:layers"},"lanes":[{"label":"gpu-0","meta":"87.6% KV","icon":"ui:cpu"},{"label":"gpu-1","meta":"180 ms","icon":"ui:cpu"},{"label":"gpu-2","meta":"1.24x cap","icon":"ui:cpu"}]}</script></div>
+            <div class="dg" data-dg-still data-diagram><script type="application/json">{"layout":"lanes","ground":"none","alt":"Prompt prefix hashes route through a 1.25x bounded-load hash ring to three balanced GPU replicas.","input":{"label":"Prefix","icon":"ui:hash"},"core":{"label":"Ring 1.25x","icon":"ui:layers"},"lanes":[{"label":"gpu-0","meta":"88% KV · 4/5","icon":"ui:cpu"},{"label":"gpu-1","meta":"87% KV · 5/5","icon":"ui:cpu"},{"label":"gpu-2","meta":"88% KV · 3/5","icon":"ui:cpu"}]}</script></div>
           </div>
         </article>
 
@@ -459,55 +591,62 @@
           <h3>Redis cache and gateway breakers</h3>
           <p>Redis cosine matching serves paraphrased repeats in 1.2 ms while single-probe circuit breakers stop retry storms.</p>
           <div class="panel">
-            <div class="stage"><div class="at-rise fit" style="--fit-max:420px;--ax:max(24px, 50% - 210px);--ay:20px;--ay-sm:14px">
-              <div class="ui ui-panel ui-pipe" data-ui="pipeline-board">
+            <div class="sr-card-pad">
+              <div class="ui ui-panel ui-pipe" data-ui="pipeline-board" data-ui-still style="width:100%;box-shadow:none">
                 <div class="ui-pipe__head">
                   <span class="ui-pipe__repo">strataroute/gateway</span><i class="ui-pipe__slash">/</i><code class="ui-pipe__ref">v1</code>
                   <span class="ui-spacer"></span>
-                  <span class="ui-chip ui-chip--ink ui-pipe__chip" data-pipe-chip data-done="Healthy">Active</span>
+                  <span class="ui-chip ui-chip--ink ui-pipe__chip">Active</span>
                 </div>
                 <ol class="ui-pipe__steps">
-                  <li class="ui-pipe__step is-done" data-step="limit"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="fastapi" src="assets/icons/fastapi.svg" alt=""></span><span class="ui-pipe__nm">Rate limit</span></span><code class="ui-pipe__cmd">120 rps</code><span class="ui-pipe__time" data-time>0.1ms</span><span class="ui-pipe__bar"><i></i></span></li>
-                  <li class="ui-pipe__step is-done" data-step="cache"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="redis" src="assets/icons/redis.svg" alt=""></span><span class="ui-pipe__nm">Cache</span></span><code class="ui-pipe__cmd">cos &gt;= 0.88</code><span class="ui-pipe__time" data-time>1.2ms</span><span class="ui-pipe__bar"><i></i></span></li>
-                  <li class="ui-pipe__step is-done" data-step="route"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="python" src="assets/icons/python.svg" alt=""></span><span class="ui-pipe__nm">Router</span></span><code class="ui-pipe__cmd">Platt + UCB</code><span class="ui-pipe__time" data-time>1.9ms</span><span class="ui-pipe__bar"><i></i></span></li>
-                  <li class="ui-pipe__step is-done" data-step="scale"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="kubernetes" src="assets/icons/kubernetes.svg" alt=""></span><span class="ui-pipe__nm">KEDA</span></span><code class="ui-pipe__cmd">queue_depth</code><span class="ui-pipe__time" data-time>2-12</span><span class="ui-pipe__bar"><i></i></span></li>
+                  <li class="ui-pipe__step is-done"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="fastapi" src="assets/icons/fastapi.svg" alt=""></span><span class="ui-pipe__nm">Rate limit</span></span><code class="ui-pipe__cmd">120 rps</code><span class="ui-pipe__time">0.1ms</span><span class="ui-pipe__bar"><i></i></span></li>
+                  <li class="ui-pipe__step is-done"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="redis" src="assets/icons/redis.svg" alt=""></span><span class="ui-pipe__nm">Semantic cache</span></span><code class="ui-pipe__cmd">cos &gt;= 0.88</code><span class="ui-pipe__time">1.2ms</span><span class="ui-pipe__bar"><i></i></span></li>
+                  <li class="ui-pipe__step is-done"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="python" src="assets/icons/python.svg" alt=""></span><span class="ui-pipe__nm">ML router</span></span><code class="ui-pipe__cmd">Platt + UCB</code><span class="ui-pipe__time">1.9ms</span><span class="ui-pipe__bar"><i></i></span></li>
+                  <li class="ui-pipe__step is-done"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="docker" src="assets/icons/docker.svg" alt=""></span><span class="ui-pipe__nm">Circuit breaker</span></span><code class="ui-pipe__cmd">HALF_OPEN 1x</code><span class="ui-pipe__time">CLOSED</span><span class="ui-pipe__bar"><i></i></span></li>
+                  <li class="ui-pipe__step is-done"><span class="ui-pipe__ico"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4.5 8.2 2.3 2.3 4.7-5"/></svg></span><span class="ui-pipe__name"><span class="ui-pipe__tool" aria-hidden="true"><img data-icon="kubernetes" src="assets/icons/kubernetes.svg" alt=""></span><span class="ui-pipe__nm">KEDA scale</span></span><code class="ui-pipe__cmd">queue_depth</code><span class="ui-pipe__time">2-12</span><span class="ui-pipe__bar"><i></i></span></li>
                 </ol>
               </div>
-            </div></div>
+            </div>
           </div>
         </article>
       </div>
     </div>
   </section>
 
-  <!-- SCREEN 5: CLOUD STACK & INTEGRATIONS (split-text-left + hub diagram, 1 screen, bg-dots) -->
-  <section class="section bg-dots" id="architecture" aria-labelledby="architecture-h">
+  <!-- SCREEN 5: CLOUD STACK & UPSTREAM PROVIDERS -->
+  <section class="section" id="architecture" aria-labelledby="architecture-h">
     <div class="wrap">
       <div class="grid">
         <div class="span-5">
           <h2 id="architecture-h">Cloud gateway integrations</h2>
-          <p class="t-lead" style="margin-top: var(--s-4);">Drop StrataRoute in front of Groq, Google Gemini, OpenRouter, or self-hosted vLLM replicas with zero SDK rewrites.</p>
+          <p class="t-lead" style="margin-top: var(--s-4);">Runs on FastAPI, Redis, Docker, Kubernetes/KEDA, Prometheus, and Terraform — routing across $0 free-tier or self-hosted LLM backends.</p>
+          <div class="provider-strip" aria-label="Supported upstream model providers">
+            <span class="provider-tag">Groq free tier</span>
+            <span class="provider-tag">Google Gemini</span>
+            <span class="provider-tag">OpenRouter</span>
+            <span class="provider-tag">vLLM / OpenAI API</span>
+          </div>
           <ul class="facts">
-            <li>OpenAI-compatible SSE streaming at /v1/chat/completions</li>
+            <li>OpenAI-compatible SSE streaming at <code class="inline-code">/v1/chat/completions</code></li>
             <li>KEDA ScaledObject autoscales on queue depth and p95 TTFT</li>
             <li>AWS Terraform VPC, ECR, S3 artifact store, and IAM role included</li>
           </ul>
           <a class="link" href="/docs">Inspect OpenAPI endpoints</a>
         </div>
         <div class="frame frame--split span-6 start-7">
-          <div class="dg" data-dg-still data-diagram><script type="application/json">{"layout":"hub","alt":"StrataRoute connects FastAPI, Redis, Docker, Kubernetes, Prometheus and Terraform.","center":{"label":"StrataRoute","icon":"ui:layers"},"spokes":[{"label":"FastAPI","icon":"fastapi"},{"label":"Redis","icon":"redis"},{"label":"Docker","icon":"docker"},{"label":"Kubernetes","icon":"kubernetes"},{"label":"Prometheus","icon":"prometheus"},{"label":"Terraform","icon":"terraform"}]}</script></div>
+          <div class="dg" data-dg-still data-diagram><script type="application/json">{"layout":"hub","ground":"none","alt":"StrataRoute connects FastAPI, Redis, Docker, Kubernetes, Prometheus and Terraform.","center":{"label":"StrataRoute","icon":"ui:layers"},"spokes":[{"label":"FastAPI","icon":"fastapi"},{"label":"Redis","icon":"redis"},{"label":"Docker","icon":"docker"},{"label":"Kubernetes","icon":"kubernetes"},{"label":"Prometheus","icon":"prometheus"},{"label":"Terraform","icon":"terraform"}]}</script></div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SCREEN 6: QUESTIONS (faq, 1 screen, plain) -->
-  <section class="section" id="faq" aria-labelledby="faq-h">
+  <!-- SCREEN 6: QUESTIONS -->
+  <section class="section ground-surface" id="faq" aria-labelledby="faq-h">
     <div class="wrap">
       <div class="grid">
         <div class="span-5">
           <h2 id="faq-h">Questions</h2>
-          <p class="t-lead" style="margin-top: var(--s-4);">Open-source under the MIT licence. Runs offline in simulator mode or against free Groq, Gemini, and OpenRouter tiers.</p>
+          <p class="t-lead" style="margin-top: var(--s-4);">Open-source under the MIT License. Runs offline in simulator mode or against free Groq, Gemini, and OpenRouter tiers.</p>
           <p style="margin-top: var(--s-5);"><a class="link" href="https://github.com/Suriyanshuu/strataroute" target="_blank" rel="noopener">Open repository on GitHub</a></p>
         </div>
         <div class="faq span-6 start-7">
@@ -521,7 +660,7 @@
           </div>
           <div class="faq__item">
             <h3>Can the gateway run on free Groq and Gemini APIs?</h3>
-            <p>Yes. Set GROQ_API_KEY, GEMINI_API_KEY, or OPENROUTER_API_KEY and run benchmarks/eval_real_llms.py to grade GSM8K and MMLU prompts and retrain on real traces.</p>
+            <p>Yes. Set <code class="inline-code">GROQ_API_KEY</code>, <code class="inline-code">GEMINI_API_KEY</code>, or <code class="inline-code">OPENROUTER_API_KEY</code> and run <code class="inline-code">benchmarks/eval_real_llms.py</code> to grade GSM8K and MMLU prompts and retrain on real traces.</p>
           </div>
           <div class="faq__item">
             <h3>What does the router simulator omit?</h3>
@@ -532,56 +671,79 @@
     </div>
   </section>
 
-  <!-- SCREEN 7: BENCHMARKS (split rows + real Pareto chart, 1 screen, .ground-surface) -->
-  <section class="section ground-surface" id="benchmarks" aria-labelledby="benchmarks-h">
+  <!-- SCREEN 7: BENCHMARKS (aligned table + 3-chart switcher) -->
+  <section class="section" id="benchmarks" aria-labelledby="benchmarks-h">
     <div class="wrap">
       <div class="grid">
         <div class="span-5">
-          <h2 id="benchmarks-h">4 router benchmarks</h2>
-          <p class="t-lead" style="margin-top: var(--s-3); margin-bottom: var(--s-4);">Four router architectures on 600 holdout prompts, plus 87.6% KV hit at 180 ms p95 TTFT.</p>
+          <h2 id="benchmarks-h">Router and KV benchmarks</h2>
+          <p class="t-lead" style="margin-top: var(--s-3); margin-bottom: var(--s-4);">Five routing policies on 600 holdout prompts, plus 1,200-request bounded-load KV-cache and 240-request burst tests.</p>
           <ul class="bench-rows">
             <li>
               <span class="bench-rows__name">StrataRoute Calibrated ML</span>
               <span class="bench-rows__val">48.1% saved</span>
-              <p class="bench-rows__meta">0.9019 AUC · 0.0551 ECE · 6.46 ms p95</p>
+              <p class="bench-rows__meta">0.9019 AUC · 0.0551 ECE · 6.46 ms p95 (plotted)</p>
+            </li>
+            <li>
+              <span class="bench-rows__name">LinUCB Contextual Bandit</span>
+              <span class="bench-rows__val">33.9% saved</span>
+              <p class="bench-rows__meta">97.2% acc · online updates · 0.06 ms p95 (plotted)</p>
             </li>
             <li>
               <span class="bench-rows__name">Dense SVD(96) + Neural MLP</span>
               <span class="bench-rows__val">47.7% saved</span>
-              <p class="bench-rows__meta">0.8910 AUC · 0.0676 ECE · 2.41 ms p95</p>
+              <p class="bench-rows__meta">0.8910 AUC · 0.0676 ECE · 2.41 ms p95 (ablation)</p>
             </li>
             <li>
               <span class="bench-rows__name">Structural-only GBDT (Platt)</span>
               <span class="bench-rows__val">46.4% saved</span>
-              <p class="bench-rows__meta">0.9040 AUC · 0.0668 ECE · 187.95 ms p95</p>
+              <p class="bench-rows__meta">0.9040 AUC · 0.0668 ECE · 187.95 ms p95 (ablation)</p>
             </li>
             <li>
               <span class="bench-rows__name">Heuristic length baseline</span>
               <span class="bench-rows__val">0.0% saved</span>
-              <p class="bench-rows__meta">0.5655 AUC · 0.3063 ECE · 0.14 ms p95</p>
+              <p class="bench-rows__meta">0.5655 AUC · 0.3063 ECE · 0.14 ms p95 (plotted)</p>
             </li>
           </ul>
         </div>
-        <div class="frame bench-frame span-6 start-7" data-visual>
-          <img class="frame__img" src="assets/pareto_frontier.png" alt="Cost versus accuracy Pareto frontier comparing StrataRoute Calibrated ML, LinUCB bandit, and the heuristic length baseline across 600 holdout prompts">
+        <div class="bench-visual-col span-6 start-7" data-visual>
+          <div class="bench-tabs" role="tablist" aria-label="Benchmark chart view">
+            <button type="button" class="bench-tab" role="tab" aria-selected="true" data-chart="pareto">Pareto frontier</button>
+            <button type="button" class="bench-tab" role="tab" aria-selected="false" data-chart="kv">KV-cache ablation</button>
+            <button type="button" class="bench-tab" role="tab" aria-selected="false" data-chart="burst">Burst load test</button>
+          </div>
+          <div class="bench-card">
+            <img id="bench-img" src="assets/pareto_frontier.png" width="1312" height="832" decoding="async" alt="Cost versus accuracy Pareto frontier comparing StrataRoute Calibrated ML, LinUCB bandit, and the heuristic length baseline across 600 holdout prompts">
+          </div>
         </div>
       </div>
     </div>
   </section>
 </main>
 
-<!-- SCREEN 8: CLOSE + FOOTER (close-word + footer-columns, 1 screen) -->
-<footer class="footer closing" id="contact" aria-labelledby="close-h">
+<!-- SCREEN 8: DEPLOY QUICKSTART + FOOTER -->
+<footer class="footer closing ground-surface" id="contact" aria-labelledby="close-h">
   <div class="wrap">
-    <div class="closing__cta close--word">
+    <div class="closing__cta">
       <div class="section-head--split">
         <div>
           <h2 id="close-h">Deploy the LLM router on your cluster</h2>
-          <p class="t-lead">MIT-licensed Python gateway. Works offline or with free Groq and Gemini keys.</p>
+          <p class="t-lead">MIT-licensed Python gateway. Run locally with uv, in Docker Compose, or via Kubernetes and KEDA.</p>
         </div>
-        <a class="btn btn--primary" href="#workbench">Try the router<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        <div class="btn-row">
+          <a class="btn btn--primary" href="https://github.com/Suriyanshuu/strataroute" target="_blank" rel="noopener">Open GitHub repo<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+          <a class="btn btn--secondary" href="/docs">OpenAPI docs</a>
+        </div>
       </div>
-      <p class="close__word" aria-hidden="true">StrataRoute</p>
+      <div class="deploy-box">
+        <div class="deploy-box__head">
+          <span>Quickstart · $0 local or free-tier Groq / Gemini</span>
+          <button type="button" class="deploy-copy" id="deploy-copy-btn">Copy commands</button>
+        </div>
+        <pre class="deploy-code" id="deploy-code">git clone https://github.com/Suriyanshuu/strataroute.git &amp;&amp; cd strataroute
+uv sync --python 3.12 &amp;&amp; uv run python -m strataroute.ml.train
+uv run uvicorn strataroute.gateway.app:app --port 8088</pre>
+      </div>
     </div>
 
     <div class="closing__links">
@@ -602,16 +764,16 @@
           <h3>Evaluation</h3>
           <ul>
             <li><a href="#benchmarks">Benchmarks</a></li>
-            <li><a href="/v1/benchmarks">Benchmarks JSON</a></li>
+            <li><a href="/v1/benchmarks" target="_blank" rel="noopener">Benchmarks JSON</a></li>
             <li><a href="#faq">Questions</a></li>
           </ul>
         </div>
         <div class="span-2 footer__col">
           <h3>API</h3>
           <ul>
-            <li><a href="/docs">OpenAPI docs</a></li>
-            <li><a href="/v1/stats">Live stats</a></li>
-            <li><a href="/metrics">Prometheus</a></li>
+            <li><a href="/docs" target="_blank" rel="noopener">OpenAPI docs</a></li>
+            <li><a href="/v1/stats" target="_blank" rel="noopener">Live stats JSON</a></li>
+            <li><a href="/metrics" target="_blank" rel="noopener">Prometheus metrics</a></li>
           </ul>
         </div>
         <div class="span-2 footer__col">
@@ -623,8 +785,7 @@
         </div>
       </div>
       <div class="footer__legal">
-        <span>&copy; 2026 StrataRoute · MIT Licence</span>
-        <div class="socials"></div>
+        <span>&copy; 2026 StrataRoute · MIT License</span>
         <span class="credits">Product names and logos are trademarks of their owners</span>
       </div>
     </div>

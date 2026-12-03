@@ -14,8 +14,7 @@ from strataroute.gateway.orchestrator import GatewayOrchestrator
 from strataroute.schemas import ChatCompletionRequest, ChatMessage
 
 st.set_page_config(
-    page_title="StrataRoute — LLM Inference Gateway",
-    page_icon="⚡",
+    page_title="StrataRoute — Offline Evaluation Notebook",
     layout="wide",
 )
 
@@ -27,10 +26,10 @@ def get_orchestrator() -> GatewayOrchestrator:
 
 orch = get_orchestrator()
 
-st.title("StrataRoute — Multi-Model LLM Inference Gateway")
+st.title("StrataRoute — Offline Evaluation Notebook")
 st.caption(
-    "Learned Query-Complexity Routing • Confidence Cascading • Semantic Caching • "
-    "Prefix-Aware Bounded-Load Consistent Hashing"
+    "Offline research & benchmark explorer. For the canonical live workbench, run the FastAPI "
+    "gateway (`uvicorn strataroute.gateway.app:app --port 8088`)."
 )
 
 tab_play, tab_telemetry, tab_bench = st.tabs(
