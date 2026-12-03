@@ -61,6 +61,8 @@ def create_app(
         allow_headers=["Authorization", "Content-Type"],
     )
 
+    if (WEB_DIR / "assets").exists():
+        app.mount("/assets", StaticFiles(directory=str(WEB_DIR / "assets")), name="assets")
     if WEB_DIR.exists():
         app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 
@@ -70,6 +72,21 @@ def create_app(
         if not index_path.exists():
             raise HTTPException(status_code=404, detail="Web UI assets not found.")
         return FileResponse(index_path)
+
+    @app.get("/workbench.js", include_in_schema=False)
+    async def serve_workbench_js():
+        return FileResponse(WEB_DIR / "workbench.js", media_type="application/javascript")
+
+    @app.get("/favicon.svg", include_in_schema=False)
+    async def serve_favicon():
+        return FileResponse(WEB_DIR / "favicon.svg", media_type="image/svg+xml")
+
+    @app.get("/share.jpg", include_in_schema=False)
+    async def serve_share_image():
+        share_path = WEB_DIR / "share.jpg"
+        if not share_path.exists():
+            raise HTTPException(status_code=404, detail="Share image not generated.")
+        return FileResponse(share_path, media_type="image/jpeg")
 
     @app.get("/healthz")
     async def healthz():

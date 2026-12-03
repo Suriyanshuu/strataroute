@@ -110,8 +110,9 @@ def test_web_ui_benchmarks_and_burst_endpoint():
     assert html.status_code == 200
     assert "StrataRoute" in html.text
 
-    assert client.get("/static/styles.css").status_code == 200
-    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/assets/system.css").status_code == 200
+    assert client.get("/workbench.js").status_code == 200
+    assert client.get("/favicon.svg").status_code == 200
 
     bench = client.get("/v1/benchmarks")
     assert bench.status_code == 200
