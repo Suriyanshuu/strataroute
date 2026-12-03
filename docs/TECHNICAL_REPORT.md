@@ -80,14 +80,27 @@ Across thresholds $\tau \in [0.15, 0.98]$:
 - **At $\ge 95\%$ of Always-Large Quality ($\ge 94.36\%$)**: Calibrated ML reaches **95.17% accuracy** with **48.09% cost savings** ($\tau = 0.94$), while the Heuristic Router reaches **0.0% savings** (its highest accuracy at $\tau=0.98$ is only 89.17%).
 - **LinUCB Bandit**: Achieves **97.17% accuracy** at **33.91% cost savings** in **0.055 ms/request**.
 
-### 3.2 KV-Cache Locality vs. Hotspot Tail Latency (`n=1,200` Requests, 4 Replicas)
+### 3.2 Router Architecture Ablation (Quality vs. Calibration vs. Routing Overhead)
+
+To validate our choice of routing architecture, we benchmarked four model families on the identical `n=600` holdout split:
+
+| Architecture | Small ROC-AUC | Med ROC-AUC | Small ECE (↓) | Saved @ $\ge 95\%$ Quality | p50 / p95 Overhead |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Heuristic Length | 0.5655 | 0.5289 | 0.3063 | 0.0% | 0.03 / 0.14 ms |
+| Structural-Only GBDT (Platt) | 0.9040 | 0.9331 | 0.0668 | 46.4% | 42.5 / 188.0 ms |
+| Dense SVD(96) + Neural MLP | 0.8910 | 0.9274 | 0.0676 | 47.7% | 1.72 / **2.41 ms** |
+| **StrataRoute Calibrated ML (TF-IDF+Struct)** | **0.9019** | **0.9295** | **0.0551** | **48.1%** | 3.71 / 6.46 ms |
+
+**Architectural Finding:** Tree-based GBDT achieves strong discrimination on the 20 structural cues alone, but its single-request CPU ensemble latency (**188 ms p95**) violates the sub-10 ms budget required to keep small-tier TTFT competitive. Both `Dense SVD(96) + Neural MLP` and `Calibrated ML (TF-IDF+Struct)` operate in single-digit milliseconds, with `Calibrated ML` delivering the tightest probability calibration (`ECE = 0.0551`) and highest cost reduction (`48.1%`) at the 95% quality target.
+
+### 3.3 KV-Cache Locality vs. Hotspot Tail Latency (`n=1,200` Requests, 4 Replicas)
 
 Under Zipfian ($\alpha=1.25$) tenant system-prompt traffic with 16-way burst concurrency:
 - **Round-Robin** keeps load perfectly balanced (1.00x) and p95 TTFT at 180.0 ms, but fragments prefix caches (**71.75% hit rate**).
 - **Unbounded Prefix Hash** maximizes KV hits (**97.33%**), but hotspots push peak replica load to **2.34x average**, blowing up p95 TTFT to **1,040.1 ms** and p99 TTFT to **1,377.7 ms**.
 - **StrataRoute Bounded-Load (1.25x)** achieves **87.58% KV hit rate** while keeping peak imbalance at **1.24x** and p95/p99 TTFT flat at **180.0 ms** (**82.7% tail latency reduction** vs. unbounded hashing).
 
-### 3.3 End-to-End Bursty Traffic Evaluation (`n=240`, Concurrency = 16)
+### 3.4 End-to-End Bursty Traffic Evaluation (`n=240`, Concurrency = 16)
 
 Combining learned routing, semantic caching (25% paraphrased repeats), confidence cascading, and bounded-load prefix scheduling cuts:
 - **p95 TTFT**: `1,733.0 ms` $\to$ `143.1 ms` (**-91.7%**)

@@ -60,7 +60,20 @@ Run `uv run python benchmarks/run_benchmarks.py` to regenerate all results and p
 
 ![Cost vs Accuracy Pareto Frontier](benchmarks/results/pareto_frontier.png)
 
-### 2. Prefix-Aware Bounded-Load KV-Cache Ablation (`n=1,200` Zipfian Bursts, 4 Replicas)
+### 2. Router Architecture Ablation (4 ML Families on Same Holdout)
+
+| Router Architecture | Small ROC-AUC | Med ROC-AUC | Small ECE (↓) | Acc ($\tau=0.72$) | Cost Saved @ $\ge 95\%$ Quality | p95 Latency (↓) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Heuristic Length (Baseline)** | 0.5655 | 0.5289 | 0.3063 | 64.17% | 0.0% | 0.14 ms |
+| **Structural-Only GBDT (Platt)** | 0.9040 | 0.9331 | 0.0668 | 89.00% | 46.4% | 187.95 ms |
+| **Dense SVD(96) + Neural MLP** | 0.8910 | 0.9274 | 0.0676 | 89.17% | 47.7% | **2.41 ms** |
+| **StrataRoute Calibrated ML (TF-IDF+Struct)** | **0.9019** | **0.9295** | **0.0551** | **89.50%** | **48.1%** | 6.46 ms |
+
+* **Key MLSys Takeaway:** Although `HistGradientBoostingClassifier` matches linear ROC-AUC, its **188 ms p95** single-row inference overhead erodes small-tier TTFT savings. StrataRoute's calibrated sparse+structural router achieves the **lowest ECE (0.0551)** and **highest savings at $\ge 95\%$ quality (48.1%)** at **29× lower tail routing overhead**.
+
+![Router Architecture Ablation](benchmarks/results/router_architecture_ablation.png)
+
+### 3. Prefix-Aware Bounded-Load KV-Cache Ablation (`n=1,200` Zipfian Bursts, 4 Replicas)
 
 | Load Balancer | KV-Cache Hit Rate | p50 TTFT | p95 TTFT | p99 TTFT | Avg Peak Load Imbalance |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -72,7 +85,7 @@ Run `uv run python benchmarks/run_benchmarks.py` to regenerate all results and p
 
 ![KV-Cache Ablation](benchmarks/results/kv_cache_ablation.png)
 
-### 3. End-to-End Bursty Traffic Load Test (`n=240`, Concurrency = 16)
+### 4. End-to-End Bursty Traffic Load Test (`n=240`, Concurrency = 16)
 
 | Stack | p50 TTFT | p95 TTFT | p99 TTFT | Cost Savings | Semantic Cache Hit Rate |
 | :--- | :---: | :---: | :---: | :---: | :---: |
@@ -92,11 +105,16 @@ uv sync --python 3.12 --extra dev --extra dashboard
 uv run python -m strataroute.ml.train
 ```
 
-### 2. Start the OpenAI-Compatible Inference Gateway
+### 2. Start the Gateway & Built-In Web Control Plane
 
 ```bash
 # Default: calibrated simulator mode (zero API keys required)
 uv run uvicorn strataroute.gateway.app:app --host 0.0.0.0 --port 8000 --reload
+
+# Open the Web Control Plane in your browser:
+#   http://localhost:8000       (Live Router Workbench, Hash Ring Topology, Benchmarks)
+#   http://localhost:8000/docs  (OpenAPI / Swagger)
+#   http://localhost:8000/metrics (Prometheus)
 
 # Or use $0 free-tier cloud APIs (Groq, Google Gemini, or OpenRouter):
 export STRATAROUTE_BACKEND_MODE=groq
@@ -141,6 +159,22 @@ uv run pytest -v
 uv run python benchmarks/run_benchmarks.py
 terraform -chdir=infra/terraform fmt -check -recursive
 ```
+
+### 6. Evaluate on Real Public Benchmarks (MMLU + GSM8K) with $0 Free APIs
+
+```bash
+# Run real GSM8K + MMLU evaluation against $0 free Groq or Google Gemini APIs:
+export GROQ_API_KEY="gsk_..."
+uv run python benchmarks/eval_real_llms.py --provider groq --limit 60
+
+# Retrain StrataRoute's Calibrated ML Router directly on your recorded real-LLM trace:
+uv run python -m strataroute.ml.train --dataset artifacts/real_llm_eval_trace.jsonl
+```
+
+### 7. Deploy Live for $0 (1-Click Render Blueprint or Hugging Face Spaces)
+
+* **Render.com (Free Tier):** Connect this repo on [render.com](https://render.com) → **New Blueprint** (reads [`render.yaml`](render.yaml) automatically).
+* **Hugging Face Spaces (Always-Free 2 vCPU / 16 GB RAM):** See [`deploy/huggingface/DEPLOY.md`](deploy/huggingface/DEPLOY.md) and [`deploy/huggingface/Dockerfile`](deploy/huggingface/Dockerfile).
 
 ---
 

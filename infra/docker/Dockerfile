@@ -22,15 +22,17 @@ RUN useradd --create-home --shell /bin/bash strataroute
 COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder /app/artifacts /app/artifacts
 COPY src ./src
+COPY benchmarks/results ./benchmarks/results
 
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
+    PORT=8000 \
     STRATAROUTE_ARTIFACT_DIR="/app/artifacts"
 
 USER strataroute
 EXPOSE 8000
 
 HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"
+  CMD python -c "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"PORT\", \"8000\")}/healthz')"
 
-CMD ["uvicorn", "strataroute.gateway.app:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]
+CMD ["sh", "-c", "uvicorn strataroute.gateway.app:app --host 0.0.0.0 --port ${PORT:-8000} --workers 2"]

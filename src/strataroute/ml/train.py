@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -130,7 +131,27 @@ def train_and_save(
 
 
 def main() -> None:
-    report = train_and_save()
+    parser = argparse.ArgumentParser(description="Train and calibrate StrataRoute's ML router.")
+    parser.add_argument(
+        "--dataset",
+        type=Path,
+        default=None,
+        help="Optional path to a real JSONL evaluation trace (e.g., artifacts/real_llm_eval_trace.jsonl).",
+    )
+    parser.add_argument(
+        "--artifact-dir",
+        type=Path,
+        default=Path("artifacts"),
+        help="Directory to write router_model.joblib and training_report.json.",
+    )
+    parser.add_argument("--samples", type=int, default=2000, help="Synthetic sample count if no --dataset is given.")
+    args = parser.parse_args()
+
+    report = train_and_save(
+        artifact_dir=args.artifact_dir,
+        dataset_path=args.dataset,
+        n_samples=args.samples,
+    )
     console.print("[bold green]StrataRoute Router Training Complete[/bold green]")
     console.print(f"Calibration metrics: {report['calibration_metrics']}")
 

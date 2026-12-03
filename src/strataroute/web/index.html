@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StrataRoute — LLM Inference Control Plane</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <span class="stratum s-large"></span>
+          <span class="stratum s-medium"></span>
+          <span class="stratum s-small"></span>
+        </span>
+        <div>
+          <span class="brand-name">StrataRoute</span>
+          <span class="brand-sub">Inference Control Plane</span>
+        </div>
+      </div>
+      <div class="status-pill" id="provider-pill" title="Active inference backend">
+        <span class="status-dot"></span>
+        <span id="provider-label">connecting…</span>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" role="tablist" aria-label="Workspace views">
+      <button class="nav-tab is-active" role="tab" aria-selected="true" data-tab="router">Live Router</button>
+      <button class="nav-tab" role="tab" aria-selected="false" data-tab="topology">Hash Ring &amp; Cache</button>
+      <button class="nav-tab" role="tab" aria-selected="false" data-tab="benchmarks">Benchmarks</button>
+    </nav>
+
+    <div class="topbar-right">
+      <button class="btn btn-secondary" id="burst-btn" type="button">Run 20-req burst</button>
+      <a class="nav-link" href="/docs" target="_blank" rel="noopener">OpenAPI</a>
+      <a class="nav-link" href="/metrics" target="_blank" rel="noopener">Prometheus</a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- Live KPI Strip -->
+    <section class="kpi-strip" aria-label="Live gateway telemetry">
+      <article class="kpi-card">
+        <div class="kpi-label">Total requests</div>
+        <div class="kpi-value mono" id="kpi-requests">0</div>
+        <div class="kpi-meta" id="kpi-tier-split">Small 0 · Med 0 · Large 0</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Cost saved vs. Always-Large</div>
+        <div class="kpi-value mono accent-teal" id="kpi-savings">0.0%</div>
+        <div class="kpi-meta mono" id="kpi-dollars">$0.0000 saved</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">p95 TTFT latency</div>
+        <div class="kpi-value mono" id="kpi-ttft">0.0 ms</div>
+        <div class="kpi-meta mono" id="kpi-e2e">p50 TTFT 0.0 ms · p95 E2E 0.0 ms</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Cache efficiency</div>
+        <div class="kpi-value mono accent-cobalt" id="kpi-cache">0% / 0%</div>
+        <div class="kpi-meta" id="kpi-escalations">Semantic / KV hit · 0% cascades</div>
+      </article>
+    </section>
+
+    <!-- TAB 1: LIVE ROUTER WORKBENCH -->
+    <section class="tab-panel is-active" id="panel-router" role="tabpanel">
+      <div class="workbench-grid">
+        <!-- Left: Prompt Composer & Response Stream -->
+        <div class="panel composer-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Inference Workbench</h2>
+              <p class="panel-subtitle">Send a prompt through the calibrated router, semantic cache, and bounded-load hash ring.</p>
+            </div>
+          </div>
+
+          <div class="preset-bar" id="preset-bar" aria-label="Prompt presets"></div>
+
+          <div class="field-group">
+            <label for="system-prompt">System prompt <span class="label-hint">drives KV-cache prefix hash</span></label>
+            <input id="system-prompt" type="text" class="input" value="You are a concise, accurate AI assistant." />
+          </div>
+
+          <div class="field-group">
+            <label for="user-prompt">User prompt</label>
+            <textarea id="user-prompt" class="textarea" rows="5" placeholder="Ask a factual question, paste a long memo to summarize, or pose a formal math/systems proof…"></textarea>
+          </div>
+
+          <div class="controls-grid">
+            <div class="field-group">
+              <label for="policy-select">Routing policy</label>
+              <select id="policy-select" class="select">
+                <option value="calibrated_ml" selected>Calibrated ML Router (Dual-Head)</option>
+                <option value="linucb_bandit">LinUCB Contextual Bandit (Online)</option>
+                <option value="heuristic">Heuristic Length Router (Baseline)</option>
+                <option value="always_large">Always-Large (70B Ceiling)</option>
+                <option value="always_small">Always-Small (8B Floor)</option>
+              </select>
+            </div>
+
+            <div class="field-group">
+              <label for="threshold-slider">
+                Quality threshold &tau;
+                <span class="mono threshold-readout" id="threshold-value">0.72</span>
+              </label>
+              <input id="threshold-slider" type="range" min="0.10" max="0.98" step="0.02" value="0.72" class="slider" />
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <label class="toggle">
+              <input type="checkbox" id="stream-toggle" />
+              <span>Stream SSE tokens</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="cascade-toggle" checked />
+              <span>Confidence cascade</span>
+            </label>
+            <label class="toggle">
+              <input type="checkbox" id="bypass-cache-toggle" />
+              <span>Bypass semantic cache</span>
+            </label>
+            <div class="spacer"></div>
+            <button class="btn btn-primary" id="send-btn" type="button">Route &amp; run</button>
+          </div>
+
+          <!-- Response Output -->
+          <div class="response-box" id="response-box">
+            <div class="response-header">
+              <span class="response-title">Model output</span>
+              <div class="response-badges" id="response-badges">
+                <span class="badge badge-muted">Waiting for request</span>
+              </div>
+            </div>
+            <pre class="response-body" id="response-body">Choose a preset above or type your own prompt, then click "Route &amp; run" to inspect real-time routing, caching, and latency metrics.</pre>
+          </div>
+        </div>
+
+        <!-- Right: Live Calibrated Decision Inspector (Signature Element) -->
+        <aside class="panel inspector-panel">
+          <div class="panel-header">
+            <div>
+              <h2>Live Decision Meter</h2>
+              <p class="panel-subtitle">Updates in real time from <code class="mono">/v1/route</code> as you edit or slide &tau;.</p>
+            </div>
+            <span class="tier-pill tier-small" id="preview-tier-pill">SMALL</span>
+          </div>
+
+          <div class="decision-summary">
+            <div class="decision-stat">
+              <span class="stat-k">Target model</span>
+              <span class="stat-v mono" id="preview-model">—</span>
+            </div>
+            <div class="decision-stat">
+              <span class="stat-k">Router overhead</span>
+              <span class="stat-v mono" id="preview-latency">—</span>
+            </div>
+            <div class="decision-stat">
+              <span class="stat-k">Prefix hash</span>
+              <span class="stat-v mono" id="preview-hash">—</span>
+            </div>
+            <div class="decision-stat">
+              <span class="stat-k">Home replica</span>
+              <span class="stat-v mono" id="preview-replica">—</span>
+            </div>
+          </div>
+
+          <div class="calibration-block">
+            <div class="meter-row">
+              <div class="meter-head">
+                <span>P(Small 8B succeeds)</span>
+                <span class="mono" id="prob-small-val">0.0%</span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-fill fill-small" id="prob-small-bar" style="width: 0%"></div>
+                <div class="meter-pin" id="pin-small" style="left: 72%" title="Small tier threshold τ"></div>
+              </div>
+            </div>
+
+            <div class="meter-row">
+              <div class="meter-head">
+                <span>P(Medium 32B succeeds)</span>
+                <span class="mono" id="prob-medium-val">0.0%</span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-fill fill-medium" id="prob-medium-bar" style="width: 0%"></div>
+                <div class="meter-pin pin-medium" id="pin-medium" style="left: 45%" title="Medium tier threshold"></div>
+              </div>
+            </div>
+
+            <div class="meter-row">
+              <div class="meter-head">
+                <span>Estimated complexity score</span>
+                <span class="mono" id="complexity-val">0.00</span>
+              </div>
+              <div class="meter-track">
+                <div class="meter-fill fill-large" id="complexity-bar" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="features-section">
+            <div class="section-mini-title">Extracted complexity signals</div>
+            <div class="feature-chips" id="feature-chips"></div>
+          </div>
+
+          <div class="cascade-callout is-hidden" id="cascade-callout">
+            <strong>Confidence cascade triggered:</strong>
+            <span id="cascade-detail"></span>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Recent Requests Ledger -->
+      <div class="panel ledger-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Live Request Ledger</h2>
+            <p class="panel-subtitle">Most recent completions routed through this gateway instance.</p>
+          </div>
+          <span class="mono muted-sm" id="ledger-count">0 events</span>
+        </div>
+        <div class="table-wrap">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Policy</th>
+                <th>Tier Route</th>
+                <th>Model</th>
+                <th>Replica</th>
+                <th class="num">P(Small)</th>
+                <th class="num">TTFT</th>
+                <th class="num">E2E</th>
+                <th class="num">Est. Cost</th>
+                <th>Signals</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-body">
+              <tr>
+                <td colspan="9" class="empty-row">No requests routed yet. Send a prompt or click "Run 20-req burst" to populate live telemetry.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: HASH RING & CACHE TOPOLOGY -->
+    <section class="tab-panel" id="panel-topology" role="tabpanel">
+      <div class="topology-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Prefix-Aware Bounded-Load Hash Rings</h2>
+              <p class="panel-subtitle">Ketama virtual-node rings with 1.25&times; capacity cap per replica to maximize KV-cache hits without hotspots.</p>
+            </div>
+          </div>
+          <div class="rings-grid" id="rings-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Semantic Cache &amp; Resilience State</h2>
+              <p class="panel-subtitle">Cosine-similarity response cache and per-tier async Circuit Breakers.</p>
+            </div>
+          </div>
+          <div class="infra-cards" id="infra-cards"></div>
+          <div class="tier-bar-block">
+            <div class="section-mini-title">Traffic split across tiers</div>
+            <div class="stacked-bar" id="tier-stacked-bar"></div>
+            <div class="stacked-legend" id="tier-stacked-legend"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REPRODUCIBLE BENCHMARKS -->
+    <section class="tab-panel" id="panel-benchmarks" role="tabpanel">
+      <div class="bench-grid">
+        <div class="panel bench-wide">
+          <div class="panel-header">
+            <div>
+              <h2>Cost vs. Accuracy Pareto Frontier (n=600 Holdout)</h2>
+              <p class="panel-subtitle" id="pareto-subtitle">Calibrated ML sweeps the frontier dynamically via &tau; — saving 48.1% cost at &ge;95% of 70B accuracy vs. 0% for length heuristics.</p>
+            </div>
+            <div class="chart-legend" id="pareto-legend"></div>
+          </div>
+          <div class="chart-container" id="pareto-chart"></div>
+        </div>
+
+        <div class="panel bench-wide">
+          <div class="panel-header">
+            <div>
+              <h2>Router Architecture Ablation (4 ML Families)</h2>
+              <p class="panel-subtitle">Comparing Heuristic, Structural GBDT, Dense SVD(96) + Neural MLP, and StrataRoute Calibrated ML across ROC-AUC, calibration (ECE), cost savings, and p95 overhead.</p>
+            </div>
+          </div>
+          <div id="arch-ablation-view"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>KV-Cache Locality vs. Hotspot Tail TTFT</h2>
+              <p class="panel-subtitle">1,200 skewed Zipfian multi-tenant requests across 4 GPU replicas.</p>
+            </div>
+          </div>
+          <div id="kv-ablation-view"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>End-to-End Bursty Load Test (Concurrency = 16)</h2>
+              <p class="panel-subtitle">Always-Large baseline vs. full StrataRoute stack across 240 concurrent requests.</p>
+            </div>
+          </div>
+          <div id="burst-bench-view"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast is-hidden" id="toast" role="status" aria-live="polite"></div>
+  <script src="/static/app.js" type="module"></script>
+</body>
+</html>

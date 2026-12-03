@@ -101,3 +101,24 @@ def test_streaming_sse_and_prometheus_metrics():
     stats_resp = client.get("/v1/stats")
     assert stats_resp.status_code == 200
     assert "telemetry" in stats_resp.json()
+
+
+def test_web_ui_benchmarks_and_burst_endpoint():
+    client = _build_test_client()
+
+    html = client.get("/")
+    assert html.status_code == 200
+    assert "StrataRoute" in html.text
+
+    assert client.get("/static/styles.css").status_code == 200
+    assert client.get("/static/app.js").status_code == 200
+
+    bench = client.get("/v1/benchmarks")
+    assert bench.status_code == 200
+    assert "pareto_experiment" in bench.json()
+
+    burst = client.post("/v1/simulate-burst?n_requests=6")
+    assert burst.status_code == 200
+    body = burst.json()
+    assert body["completed"] == 6
+    assert body["stats"]["telemetry"]["total_requests"] >= 6

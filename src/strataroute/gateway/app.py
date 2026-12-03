@@ -2,23 +2,33 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
+import random
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 
 from strataroute import __version__
 from strataroute.config import Settings
 from strataroute.gateway.orchestrator import GatewayOrchestrator
 from strataroute.gateway.resilience import CircuitBreakerOpenError, RateLimitExceededError
+from strataroute.ml.dataset import generate_benchmark_dataset
 from strataroute.schemas import (
     ChatCompletionRequest,
     ChatCompletionResponse,
+    ChatMessage,
     RoutePreviewRequest,
     RoutePreviewResponse,
 )
+
+WEB_DIR = Path(__file__).resolve().parent.parent / "web"
+BENCHMARK_SUMMARY_PATH = Path("benchmarks/results/benchmark_summary.json")
 
 
 def create_app(
@@ -50,6 +60,16 @@ def create_app(
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
+
+    if WEB_DIR.exists():
+        app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
+
+    @app.get("/", include_in_schema=False)
+    async def serve_web_ui():
+        index_path = WEB_DIR / "index.html"
+        if not index_path.exists():
+            raise HTTPException(status_code=404, detail="Web UI assets not found.")
+        return FileResponse(index_path)
 
     @app.get("/healthz")
     async def healthz():
@@ -109,6 +129,70 @@ def create_app(
     @app.get("/v1/stats")
     async def stats():
         return orch.system_stats()
+
+    @app.get("/v1/benchmarks")
+    async def benchmarks():
+        candidates = [
+            BENCHMARK_SUMMARY_PATH,
+            Path(__file__).resolve().parents[3] / "benchmarks" / "results" / "benchmark_summary.json",
+        ]
+        for path in candidates:
+            if path.exists():
+                return json.loads(path.read_text(encoding="utf-8"))
+        raise HTTPException(
+            status_code=404,
+            detail="Benchmark results not generated yet. Run `uv run python benchmarks/run_benchmarks.py`.",
+        )
+
+    @app.post("/v1/simulate-burst")
+    async def simulate_burst(
+        n_requests: int = 20,
+        router_policy: str | None = None,
+        quality_threshold: float | None = None,
+    ):
+        """Fire a realistic mixed-difficulty burst through the live gateway for interactive demos."""
+        count = max(1, min(n_requests, 60))
+        rng = random.Random()
+        samples = generate_benchmark_dataset(n_samples=60, seed=rng.randint(1, 10000))
+        seen: list[list[ChatMessage]] = []
+        requests: list[ChatCompletionRequest] = []
+
+        for i in range(count):
+            if seen and rng.random() < 0.25:
+                base = rng.choice(seen)
+                msgs = [
+                    ChatMessage(role=m.role, content=(m.content + " ") if m.role == "user" else m.content)
+                    for m in base
+                ]
+            else:
+                msgs = samples[i % len(samples)].to_messages()
+                seen.append(msgs)
+            requests.append(
+                ChatCompletionRequest(
+                    model="auto",
+                    messages=msgs,
+                    max_tokens=140,
+                    router_policy=router_policy,
+                    quality_threshold=quality_threshold,
+                    client_id=f"web-burst-{i % 4}",
+                )
+            )
+
+        sem = asyncio.Semaphore(8)
+
+        async def _run_one(req: ChatCompletionRequest) -> ChatCompletionResponse:
+            async with sem:
+                return await orch.complete(req)
+
+        responses = await asyncio.gather(*(_run_one(r) for r in requests))
+        return {
+            "completed": len(responses),
+            "cost_saved_usd": round(sum(r.routing.cost_saved_usd for r in responses), 6),
+            "semantic_hits": sum(1 for r in responses if r.routing.semantic_cache_hit),
+            "kv_hits": sum(1 for r in responses if r.routing.kv_cache_hit),
+            "escalations": sum(1 for r in responses if r.routing.escalated),
+            "stats": orch.system_stats(),
+        }
 
     @app.get("/metrics")
     async def metrics():

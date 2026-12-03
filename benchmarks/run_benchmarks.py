@@ -23,6 +23,7 @@ import numpy as np
 from strataroute.cache.prefix_router import PrefixAwareHashRing, RoundRobinBalancer
 from strataroute.config import RouterPolicyType, Settings
 from strataroute.gateway.orchestrator import GatewayOrchestrator
+from strataroute.ml.ablation import run_router_architecture_ablation
 from strataroute.ml.dataset import generate_benchmark_dataset
 from strataroute.ml.router import (
     AlwaysLargeRouter,
@@ -173,7 +174,53 @@ def run_pareto_experiment(settings: Settings) -> dict[str, Any]:
         },
         "ml_pareto_curve": ml_curve,
         "heuristic_pareto_curve": heur_curve,
+        "architecture_ablation": run_router_architecture_ablation(
+            train_set=train_set,
+            val_set=val_set,
+            settings=settings,
+            baseline_large_accuracy=large_eval["accuracy"],
+        ),
     }
+
+
+def plot_architecture_ablation(rows: list[dict[str, Any]]) -> None:
+    """Plot ROC-AUC, Cost Savings @95% Quality, and Routing Latency across 4 ML architectures."""
+    labels = [
+        r["architecture"]
+        .replace(" (Baseline)", "")
+        .replace(" (TF-IDF+Struct)", "")
+        .replace("StrataRoute ", "")
+        for r in rows
+    ]
+    aucs = [r["small_roc_auc"] for r in rows]
+    savings = [r["savings_at_95pct_quality"] for r in rows]
+    latencies = [r["p95_latency_ms"] for r in rows]
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 4.4), dpi=160)
+    colors = ["#94a3b8", "#f59e0b", "#8b5cf6", "#2563eb"]
+
+    x = np.arange(len(labels))
+    w = 0.36
+    ax1.bar(x - w / 2, [a * 100 for a in aucs], width=w, color="#2563eb", label="Small-Head ROC-AUC (%)")
+    ax1.bar(x + w / 2, savings, width=w, color="#0d9488", label="Cost Savings @95% Quality (%)")
+    ax1.set_title("Discrimination Quality vs. Cost Savings")
+    ax1.set_ylabel("Percentage (%)")
+    ax1.set_ylim(0, 108)
+    ax1.set_xticks(x)
+    ax1.set_xticklabels(labels, rotation=16, ha="right")
+    ax1.legend(loc="upper left", fontsize=8.8)
+
+    bars = ax2.bar(labels, latencies, color=colors, width=0.52)
+    ax2.set_title("p95 Router Inference Latency (ms, lower is better)")
+    ax2.set_ylabel("Latency (ms)")
+    ax2.tick_params(axis="x", rotation=16)
+    for bar, v in zip(bars, latencies, strict=True):
+        ax2.text(bar.get_x() + bar.get_width() / 2, v + 0.08, f"{v:.2f}ms", ha="center", fontweight="bold", fontsize=9)
+
+    fig.suptitle("Router Architecture Ablation: Quality, Calibration & Latency Tradeoffs", fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(RESULTS_DIR / "router_architecture_ablation.png")
+    plt.close(fig)
 
 
 def run_kv_cache_ablation(n_requests: int = 1200, seed: int = 99) -> dict[str, Any]:
@@ -392,15 +439,17 @@ def main() -> None:
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
     settings = Settings()
 
-    print("[1/3] Running Cost vs. Accuracy Pareto Frontier experiment...")
+    print("[1/4] Running Cost vs. Accuracy Pareto Frontier & 4-Architecture Ablation...")
     pareto = run_pareto_experiment(settings)
+    plot_architecture_ablation(pareto["architecture_ablation"])
 
-    print("[2/3] Running Prefix-Aware Bounded-Load KV-Cache ablation...")
+    print("[2/4] Running Prefix-Aware Bounded-Load KV-Cache ablation...")
     kv_ablation = run_kv_cache_ablation()
 
-    print("[3/3] Running End-to-End Bursty Gateway Load Test...")
+    print("[3/4] Running End-to-End Bursty Gateway Load Test...")
     burst = asyncio.run(run_end_to_end_burst_benchmark())
 
+    print("[4/4] Writing summary report...")
     summary = {
         "pareto_experiment": pareto,
         "kv_cache_ablation": kv_ablation,
@@ -415,6 +464,7 @@ def main() -> None:
         f"Calibrated ML = {pareto['cost_savings_at_95pct_quality']['calibrated_ml_pct']}% "
         f"vs Heuristic = {pareto['cost_savings_at_95pct_quality']['heuristic_pct']}%"
     )
+    print(f"Architecture Ablation: {json.dumps(pareto['architecture_ablation'], indent=2)}")
     print(f"KV-Cache Ablation: {json.dumps(kv_ablation, indent=2)}")
     sr = burst["strataroute_full_stack"]
     bl = burst["always_large_baseline"]
@@ -423,7 +473,7 @@ def main() -> None:
         f"Cost Savings = {sr['cost_savings_pct']}% | "
         f"Semantic Cache Hit Rate = {sr['semantic_cache_hit_rate'] * 100:.1f}%"
     )
-    print(f"Saved JSON + 3 charts to {RESULTS_DIR.resolve()}")
+    print(f"Saved JSON + 4 charts to {RESULTS_DIR.resolve()}")
 
 
 if __name__ == "__main__":

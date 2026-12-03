@@ -1,0 +1,27 @@
+# Render.com 1-Click Free Tier Blueprint for StrataRoute
+# Deploy live for $0: https://render.com/deploy -> Connect Suriyanshuu/strataroute
+services:
+  - type: web
+    name: strataroute-gateway
+    runtime: docker
+    dockerfilePath: ./infra/docker/Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: STRATAROUTE_BACKEND_MODE
+        value: simulator
+      - key: STRATAROUTE_ROUTER_POLICY
+        value: calibrated_ml
+      - key: STRATAROUTE_QUALITY_THRESHOLD
+        value: "0.72"
+      - key: STRATAROUTE_ENABLE_CASCADE
+        value: "true"
+      - key: STRATAROUTE_ENABLE_SEMANTIC_CACHE
+        value: "true"
+      # Optional: add your $0 free GROQ_API_KEY or GEMINI_API_KEY in the Render dashboard
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

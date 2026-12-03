@@ -66,3 +66,20 @@ def test_linucb_bandit_online_update():
 
     bandit.update_feedback(msg, decision.selected_tier, reward=0.85)
     assert sum(bandit.arm_pulls.values()) == before_pulls + 1
+
+
+def test_router_architecture_ablation_and_grading_helpers():
+    from strataroute.ml.ablation import run_router_architecture_ablation
+
+    examples = generate_benchmark_dataset(n_samples=400, seed=7)
+    rows = run_router_architecture_ablation(
+        train_set=examples[:300],
+        val_set=examples[300:],
+        settings=Settings(),
+        baseline_large_accuracy=0.98,
+    )
+    assert len(rows) == 4
+    by_name = {r["architecture"]: r for r in rows}
+    ml_row = by_name["StrataRoute Calibrated ML (TF-IDF+Struct)"]
+    heur_row = by_name["Heuristic Length (Baseline)"]
+    assert ml_row["small_roc_auc"] > heur_row["small_roc_auc"] + 0.25
